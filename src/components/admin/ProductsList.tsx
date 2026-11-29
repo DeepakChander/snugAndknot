@@ -212,7 +212,8 @@ export default function ProductsList({ products }: { products: Product[] }) {
                 const stock = p.variants.reduce((s, v) => s + v.inventory, 0)
                 const out = p.variants.filter((v) => v.inventory === 0).length
                 const soldOut = p.variants.length > 0 && out === p.variants.length
-                const priced = Object.keys(p.prices)
+                // A price of 0 counts as no price (the shop does not sell it in that currency).
+                const priced = Object.entries(p.prices).filter(([, v]) => v.price > 0).map(([code]) => code)
                 return (
                   <Fragment key={p.id}>
                     <tr className={cn('hover:bg-ink/[0.02]', selected.has(p.id) && 'bg-ink/[0.03]')}>
