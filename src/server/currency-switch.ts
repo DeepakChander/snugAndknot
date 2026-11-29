@@ -52,7 +52,9 @@ export function switchCommerce(commerce: CommerceSettings, input: SwitchInput): 
     standardShippingRate: commerce.standardShippingRate,
     expressShippingRate: commerce.expressShippingRate,
     pointsPerUnit: commerce.pointsPerDollar,
-    countries: [],
+    // The countries that kept the old main currency now see it as an additional one.
+    countries: commerce.baseCountries ?? [],
+    otherCountries: false,
   }
   return {
     ...commerce,
@@ -63,6 +65,8 @@ export function switchCommerce(commerce: CommerceSettings, input: SwitchInput): 
     expressShippingRate: existing ? existing.expressShippingRate : conv(commerce.expressShippingRate),
     // Points per unit spent: the same points for the same value (1 per $1 → 1 per ₹84 at 84).
     pointsPerDollar: existing ? existing.pointsPerUnit : Math.round((commerce.pointsPerDollar / input.rate) * 10_000) / 10_000,
+    // …and the new main currency keeps the countries it was shown first in.
+    baseCountries: existing?.countries ?? [],
     extraCurrencies: [...(commerce.extraCurrencies ?? []).filter((c) => c.code.toUpperCase() !== to), oldAsExtra],
   }
 }

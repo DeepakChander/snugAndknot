@@ -166,9 +166,26 @@ export interface RazorpayConnection {
   missingPrices: Record<string, number>
 }
 
-/** One additional currency. Countries are typed as text and parsed, so commas can be typed freely. */
-function CurrencyRow({ value, index, err, onChange, onRemove, missing }: { value: CurrencySettings; index: number; err: Record<string, string>; onChange: (v: CurrencySettings) => void; onRemove: () => void; missing: number | undefined }) {
-  const [countries, setCountries] = useState(value.countries.join(', '))
+/** Country codes typed as text ("IN, NP") and parsed, so commas and spaces can be typed freely. */
+function CountryCodes({ label, value, error, hint, onChange }: { label: string; value: string[]; error?: string; hint: string; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(value.join(', '))
+  return (
+    <Input
+      label={label}
+      value={text}
+      error={error}
+      onChange={(ev) => {
+        setText(ev.target.value)
+        onChange(ev.target.value.split(/[\s,]+/).map((c) => c.trim().toUpperCase()).filter(Boolean))
+      }}
+      className="font-mono uppercase"
+      hint={hint}
+    />
+  )
+}
+
+/** One additional currency. */
+function CurrencyRow({ value, index, base, err, onChange, onRemove, missing }: { value: CurrencySettings; index: number; base: string; err: Record<string, string>; onChange: (v: CurrencySettings) => void; onRemove: () => void; missing: number | undefined }) {
   const num = (v: string) => (v === '' ? 0 : Number(v))
   const e = (k: string) => err[`extraCurrencies.${index}.${k}`]
   const sym = currencySymbol(value.code || 'XXX', value.locale || 'en')
@@ -183,21 +200,26 @@ function CurrencyRow({ value, index, err, onChange, onRemove, missing }: { value
       <div className="grid gap-4 sm:grid-cols-3">
         <Input label="Currency code" value={value.code} maxLength={3} error={e('code')} onChange={(ev) => onChange({ ...value, code: ev.target.value.toUpperCase() })} className="font-mono uppercase" hint="e.g. INR" />
         <Input label="Locale" value={value.locale} error={e('locale')} onChange={(ev) => onChange({ ...value, locale: ev.target.value })} className="font-mono" hint="e.g. en-IN" />
-        <Input
+        <CountryCodes
           label="Shown first in"
-          value={countries}
+          value={value.countries}
           error={e('countries') ?? Object.entries(err).find(([k]) => k.startsWith(`extraCurrencies.${index}.countries.`))?.[1]}
-          onChange={(ev) => {
-            setCountries(ev.target.value)
-            onChange({ ...value, countries: ev.target.value.split(/[\s,]+/).map((c) => c.trim().toUpperCase()).filter(Boolean) })
-          }}
-          className="font-mono uppercase"
-          hint="Country codes, e.g. IN"
+          onChange={(countries) => onChange({ ...value, countries })}
+          hint="Country codes, e.g. US, GB"
         />
         <Input label="Standard shipping" type="number" min={0} step="0.01" prefix={sym} value={value.standardShippingRate} error={e('standardShippingRate')} onChange={(ev) => onChange({ ...value, standardShippingRate: num(ev.target.value) })} />
         <Input label="Express shipping" type="number" min={0} step="0.01" prefix={sym} value={value.expressShippingRate} error={e('expressShippingRate')} onChange={(ev) => onChange({ ...value, expressShippingRate: num(ev.target.value) })} />
         <Input label="Free shipping from" type="number" min={0} step="0.01" prefix={sym} value={value.freeShippingThreshold} error={e('freeShippingThreshold')} onChange={(ev) => onChange({ ...value, freeShippingThreshold: num(ev.target.value) })} />
         <Input label="Points per 1 spent" type="number" min={0} max={100} step="0.01" value={value.pointsPerUnit} error={e('pointsPerUnit')} onChange={(ev) => onChange({ ...value, pointsPerUnit: num(ev.target.value) })} hint="e.g. 0.01 per rupee ≈ 1 per dollar" />
+      </div>
+      <div className="mt-4">
+        <Toggle
+          checked={!!value.otherCountries}
+          onChange={(v) => onChange({ ...value, otherCountries: v })}
+          label="Also every other country"
+          description={`Shoppers from any country not listed here, under another currency or under ${base || 'the main currency'} see ${value.code || 'this currency'} first.`}
+        />
+        {e('otherCountries') ? <p className="mt-1 text-xs text-error">{e('otherCountries')}</p> : null}
       </div>
       {missing ? (
         <p className="mt-3 rounded-xl bg-gold/15 p-3 text-xs text-gold-deep">
@@ -308,18 +330,26 @@ function CommerceForm({ initial, payments }: { initial: SiteSettings['commerce']
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Main currency" value={d.currency} readOnly hint="Change it with the tool below: it converts every price." className="font-mono uppercase" />
             <Input label="Locale" value={d.locale} error={s.err.locale} onChange={(e) => set({ locale: e.target.value })} hint="Number format, e.g. en-US, en-GB, fr-FR." className="font-mono" />
+            <CountryCodes
+              label="Shown first in"
+              value={d.baseCountries ?? []}
+              error={s.err.baseCountries ?? Object.entries(s.err).find(([k]) => k.startsWith('baseCountries.'))?.[1]}
+              onChange={(baseCountries) => set({ baseCountries })}
+              hint={`Countries that always see ${d.currency} first, e.g. IN. Needed when another currency covers every other country.`}
+            />
           </div>
         </Section>
         <ChangeMainCurrency commerce={initial} dirty={s.dirty} />
         <Section
           title="More currencies"
-          description="Sell in another currency too, such as INR next to USD. You set every price in it yourself (Products → Pricing), plus its shipping. Shoppers in the countries you list see it first, and anyone can switch in the footer. Orders are charged in the currency the shopper sees."
+          description="Sell in another currency too, such as USD next to INR. You set every price in it yourself (Products → Pricing), plus its shipping. Shoppers in the countries you list see it first (one currency can also cover every other country), and anyone can switch in the footer. Orders are charged in the currency the shopper sees. A price of 0 counts as no price."
         >
           <div className="space-y-3">
             {(d.extraCurrencies ?? []).map((c, i) => (
               <CurrencyRow
                 key={i}
                 index={i}
+                base={d.currency}
                 value={c}
                 err={s.err}
                 missing={payments.missingPrices[c.code]}
@@ -336,8 +366,8 @@ function CommerceForm({ initial, payments }: { initial: SiteSettings['commerce']
                     extraCurrencies: [
                       ...(d.extraCurrencies ?? []),
                       d.currency !== 'INR' && !(d.extraCurrencies ?? []).some((x) => x.code === 'INR')
-                        ? { code: 'INR', locale: 'en-IN', countries: ['IN'], standardShippingRate: 0, expressShippingRate: 0, freeShippingThreshold: 0, pointsPerUnit: 0.01 }
-                        : { code: '', locale: 'en-US', countries: [], standardShippingRate: 0, expressShippingRate: 0, freeShippingThreshold: 0, pointsPerUnit: 1 },
+                        ? { code: 'INR', locale: 'en-IN', countries: ['IN'], otherCountries: false, standardShippingRate: 0, expressShippingRate: 0, freeShippingThreshold: 0, pointsPerUnit: 0.01 }
+                        : { code: '', locale: 'en-US', countries: [], otherCountries: false, standardShippingRate: 0, expressShippingRate: 0, freeShippingThreshold: 0, pointsPerUnit: 1 },
                     ],
                   })
                 }

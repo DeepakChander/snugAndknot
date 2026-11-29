@@ -471,6 +471,11 @@ export const settingsSchemas = {
   }),
   commerce: z.object({
     currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter ISO currency code'),
+    // Countries that keep the base currency first; needed once another currency covers "every other country".
+    baseCountries: z
+      .array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'Use 2-letter country codes, e.g. IN'))
+      .max(50)
+      .default([]),
     locale: trimmed(20).refine((l) => {
       try {
         return Intl.NumberFormat.supportedLocalesOf([l]).length > 0
@@ -508,6 +513,7 @@ export const settingsSchemas = {
             .array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'Use 2-letter country codes, e.g. IN'))
             .max(50)
             .default([]),
+          otherCountries: z.boolean().default(false),
         })
       )
       .max(3, 'At most 3 additional currencies')
@@ -523,6 +529,13 @@ export const settingsSchemas = {
         ctx.addIssue({ code: 'custom', path: ['extraCurrencies', i, 'code'], message: 'Unknown currency code' })
       }
     })
+    // "Every other country" goes to one currency only, and the base currency's own countries must be
+    // listed first: otherwise the home shoppers (e.g. India) would be shown the other currency too.
+    const others = c.extraCurrencies.flatMap((x, i) => (x.otherCountries ? [i] : []))
+    others.slice(1).forEach((i) => ctx.addIssue({ code: 'custom', path: ['extraCurrencies', i, 'otherCountries'], message: 'Only one currency can cover every other country' }))
+    if (others.length && !c.baseCountries.length) {
+      ctx.addIssue({ code: 'custom', path: ['baseCountries'], message: `List the countries that keep ${c.currency} first (e.g. IN), so they are not shown the other currency` })
+    }
   }),
   announcement: z.object({
     enabled: z.boolean(),

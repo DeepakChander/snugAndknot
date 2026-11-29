@@ -336,11 +336,15 @@ export interface CurrencySettings {
   pointsPerUnit: number
   /** ISO 3166 country codes (e.g. IN) whose shoppers see this currency first. */
   countries: string[]
+  /** Also shown first in every country not listed under another currency or the base currency (at most one currency). */
+  otherCountries?: boolean
 }
 
 export interface CommerceSettings {
   /** The base currency: every price, rate and threshold below is in it. */
   currency: string
+  /** Countries whose shoppers keep the base currency (e.g. IN), even when another currency covers every other country. */
+  baseCountries?: string[]
   locale: string
   freeShippingThreshold: number
   standardShippingRate: number

@@ -74,6 +74,12 @@ async function main() {
   check('country codes must be 2 letters → 422', badCountry.status === 422, badCountry.status)
   const four = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...original, extraCurrencies: ['INR', 'EUR', 'GBP', 'AUD'].map((code) => ({ ...INR, code, countries: [] })) } })
   check('at most 3 additional currencies → 422', four.status === 422, four.status)
+  const otherNoBase = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...original, baseCountries: [], extraCurrencies: [{ ...INR, otherCountries: true }] } })
+  check('"every other country" needs the base currency\'s own countries → 422', otherNoBase.status === 422, otherNoBase.status)
+  const twoOthers = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...original, baseCountries: ['US'], extraCurrencies: [{ ...INR, otherCountries: true }, { ...INR, code: 'EUR', countries: [], otherCountries: true }] } })
+  check('only one currency can cover every other country → 422', twoOthers.status === 422, twoOthers.status)
+  const others = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...original, baseCountries: ['us'], extraCurrencies: [{ ...INR, otherCountries: true }] } })
+  check('"every other country" with the base countries listed → 200', others.status === 200 && others.data.value.baseCountries?.[0] === 'US' && others.data.value.extraCurrencies?.[0]?.otherCountries === true, others.data)
   const saved = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...original, extraCurrencies: [INR] } })
   check('INR added', saved.status === 200 && saved.data.value.extraCurrencies?.[0]?.code === 'INR', saved.data)
 
@@ -103,6 +109,12 @@ async function main() {
   check('a currency the shop does not sell in → base currency', qUnknown.currency === base, qUnknown.currency)
   const qB = (await anon.post('/api/cart/quote', { lines: [{ variantId: vB.id, quantity: 1 }], currency: 'INR' })).data.quote
   check('a piece with no INR price is dropped with a reason', qB.lines.length === 0 && /not sold in INR/.test(qB.issues[0] ?? ''), qB)
+  const adminB = (await admin.get(`/api/admin/products/${pB.id}`)).data.product
+  const zeroB = await admin.put(`/api/admin/products/${pB.id}`, { ...adminB, prices: { INR: { price: 0, compareAtPrice: null } } })
+  check('admin saves an INR price of 0 on product B → 200', zeroB.status === 200, zeroB.status)
+  const qZero = (await anon.post('/api/cart/quote', { lines: [{ variantId: vB.id, quantity: 1 }], currency: 'INR' })).data.quote
+  check('…and an INR price of 0 counts as no price: dropped, never sold for nothing', qZero.lines.length === 0 && /not sold in INR/.test(qZero.issues[0] ?? ''), qZero)
+  await admin.put(`/api/admin/products/${pB.id}`, { ...adminB, prices: adminB.prices ?? {} })
 
   console.log('\nCoupons')
   const code = `INR${stamp}`.toUpperCase().slice(0, 20)

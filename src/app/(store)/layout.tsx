@@ -14,9 +14,12 @@ function CurrencyBootScript({ commerce }: { commerce: CommerceSettings }) {
   const all = currencies(commerce)
   if (all.length < 2) return null
   const base = all[0].code
-  const extra = all.slice(1).map((c) => ({ code: c.code, countries: c.countries }))
-  const js = `(function(){try{var c=document.cookie,m=function(n){var r=c.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return r?r[1]:''};var x=${JSON.stringify(extra).replace(/</g, '\\u003c')},ch=m('sk_currency'),co=m('sk_country'),cur='${base}';for(var i=0;i<x.length;i++){if(x[i].code===ch){cur=ch;break}}if(cur==='${base}'&&ch!=='${base}'&&co){for(var j=0;j<x.length;j++){if(x[j].countries.indexOf(co)>-1){cur=x[j].code;break}}}if(cur!=='${base}')document.documentElement.classList.add('sk-currency-pending')}catch(e){}})()`
-  // eslint-disable-next-line react/no-danger -- fixed code; the only data are currency and country codes, which the settings schema limits to A–Z (and `<` is escaped in them anyway)
+  const extra = all.slice(1).map((c) => ({ code: c.code, countries: c.countries, other: !!c.otherCountries }))
+  // The same order as currencyForCountry: the shopper's choice; a currency listing the country; the
+  // base currency's own countries; the currency for every other country; else the base currency.
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
+  const js = `(function(){try{var c=document.cookie,m=function(n){var r=c.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return r?r[1]:''};var x=${json(extra)},b=${json(all[0].countries)},ch=m('sk_currency'),co=m('sk_country'),cur='${base}';for(var i=0;i<x.length;i++){if(x[i].code===ch){cur=ch;break}}if(cur==='${base}'&&ch!=='${base}'&&/^[A-Z]{2}$/.test(co)&&co!=='ZZ'){var h='';for(var j=0;j<x.length;j++){if(x[j].countries.indexOf(co)>-1){h=x[j].code;break}}if(!h&&b.indexOf(co)<0){for(var k=0;k<x.length;k++){if(x[k].other){h=x[k].code;break}}}if(h)cur=h}if(cur!=='${base}')document.documentElement.classList.add('sk-currency-pending')}catch(e){}})()`
+  // eslint-disable-next-line react/no-danger -- fixed code; the only data are currency and country codes, which the settings schema limits to A–Z, and a boolean (and `<` is escaped anyway)
   return <script dangerouslySetInnerHTML={{ __html: js }} />
 }
 

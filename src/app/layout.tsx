@@ -51,7 +51,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${interTight.variable} ${inter.variable} ${instrumentSerif.variable} ${geistMono.variable}`}>
+    // The store's currency script adds a class here before React loads (it hides prices until they
+    // switch currency), so the class may differ from the server's; this silences only that warning.
+    <html lang="en" suppressHydrationWarning className={`${interTight.variable} ${inter.variable} ${instrumentSerif.variable} ${geistMono.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )
