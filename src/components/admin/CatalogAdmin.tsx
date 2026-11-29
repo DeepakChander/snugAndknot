@@ -225,12 +225,11 @@ function CategoryRow({ category, isNew, groups, onDone }: { category: Category; 
             onChange={(e) => (setTouched(true), setC({ ...c, slug: e.target.value.toLowerCase() }))}
           />
           <Textarea label="Description" rows={2} value={c.description} onChange={(e) => setC({ ...c, description: e.target.value })} />
+          {/* The badge and "Show on home page" went with the home page's category row; they stay saved as they are. */}
           <div className="grid grid-cols-2 gap-4">
-            <Input label="Badge" maxLength={24} value={c.badge} error={fieldErrors.badge} placeholder="3XL TO 6XL" hint="Optional, e.g. 3XL TO 6XL. Shown beside the name on the home page." onChange={(e) => setC({ ...c, badge: e.target.value })} />
             <Input label="Order" type="number" min={0} value={c.position} onChange={(e) => setC({ ...c, position: Number(e.target.value) || 0 })} hint="Lower shows first." />
           </div>
           <Toggle checked={c.showInMenu} onChange={(v) => setC({ ...c, showInMenu: v })} label="Show in the menu" description="Lists this category under its department in the navigation, once it has active pieces." />
-          <Toggle checked={c.showOnHome} onChange={(v) => setC({ ...c, showOnHome: v })} label="Show on home page" description="Gives this category a tile in the home page's category grid, once it has active pieces." />
         </div>
         <ImageField label="Image" value={c.image} onChange={(v) => setC({ ...c, image: v })} />
         <div className="flex flex-row gap-2 lg:flex-col">
@@ -251,8 +250,8 @@ function CategoryRow({ category, isNew, groups, onDone }: { category: Category; 
   )
 }
 
-/** One click to show or hide a category in the menu or on the home page. */
-function QuickToggle({ category, field, on, off }: { category: Category; field: 'showInMenu' | 'showOnHome'; on: string; off: string }) {
+/** One click to show or hide a category in the menu. */
+function QuickToggle({ category, field, on, off }: { category: Category; field: 'showInMenu'; on: string; off: string }) {
   const { run, busy } = useMutate()
   const value = category[field]
   return (
@@ -316,7 +315,7 @@ export function CategoriesAdmin({ categories, counts, store }: { categories: Cat
     <>
       <PageHeader
         title="Categories"
-        description="The catalogue is organised by department (Men, Women, Kids) and, inside each, by category, grouped under menu headings. Each category has its own page (e.g. /shop/men/shirts); one with no pieces yet says they are coming, with a notify-me form. Use the switches on each row to show or hide a category in the menu and on the home page. A product's department and category are set in the product editor."
+        description="The catalogue is organised by department (Men, Women, Kids) and, inside each, by category, grouped under menu headings. Each category has its own page (e.g. /shop/men/shirts); one with no pieces yet says they are coming, with a notify-me form. Use the switch on each row to show or hide a category in the menu. A product's department and category are set in the product editor."
         actions={!adding ? <Btn onClick={() => (setAdding(true), setOpen(null))}>New category</Btn> : undefined}
       />
       <DepartmentSwitches store={store} />
@@ -363,7 +362,6 @@ export function CategoriesAdmin({ categories, counts, store }: { categories: Cat
                     <span className="w-24 text-xs text-stone">{counts[c.slug] ?? 0} product(s)</span>
                     <span className="flex gap-1.5">
                       <QuickToggle category={c} field="showInMenu" on="In menu" off="Hidden from menu" />
-                      <QuickToggle category={c} field="showOnHome" on="On home page" off="Not on home page" />
                     </span>
                     <Btn size="sm" variant="outline" onClick={() => (setOpen(c.slug), setAdding(false))}>
                       Edit

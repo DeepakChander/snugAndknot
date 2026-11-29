@@ -561,7 +561,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
           </div>
         </Section>
         <Section title="Campaign band" description="One collection set large on a dark band after New in: its photograph, name and description, three of its pieces and a button.">
-          <Toggle checked={d.feature?.enabled ?? true} onChange={(v) => set({ feature: { ...feature, enabled: v } })} label="Show the campaign band" description="It also stays hidden while the chosen collection is missing or has no photograph." />
+          <Toggle checked={d.feature?.enabled ?? true} onChange={(v) => set({ feature: { ...feature, enabled: v } })} label="Show the campaign band" description="It also stays hidden while the chosen collection is missing, has no photograph or has no active pieces." />
           <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
             <div className="space-y-4">
               <Select label="Collection" value={feature.collectionHandle} error={s.err['feature.collectionHandle']} onChange={(e) => set({ feature: { ...feature, collectionHandle: e.target.value } })}>
@@ -582,19 +582,22 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
           <div className="space-y-4">
             {(
               [
-                ['categories', 'Shop by category', 'A tab per department with its categories (those set to Show on home page in Categories).'],
-                ['newIn', 'New in', 'The latest eight pieces.'],
-                ['collections', 'Collections', 'Up to three featured collections.'],
+                ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
+                ['spotlight', 'In focus', 'One piece set large under the promises line: the first featured piece in stock, with sizes to add to the bag.'],
+                ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
+                ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
+                ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
                 ['reviews', 'Customer reviews', 'The latest approved reviews; hidden anyway until there are some.'],
-                ['journal', 'Journal', 'The three latest stories.'],
-                ['promises', 'Promises', 'Shipping, returns and payment, from your checkout settings.'],
+                ['comingSoon', 'Coming soon', 'Open departments with no pieces yet, with their hero photographs and an email sign-up.'],
+                ['help', 'Before you buy', 'Links to the size guide, care instructions and contact page.'],
+                ['journal', 'Journal', 'The latest story, and the next two as short links.'],
               ] as const
             ).map(([key, label, description]) => (
               <Toggle key={key} checked={d.sections?.[key] ?? true} onChange={(v) => set({ sections: { ...d.sections, [key]: v } })} label={label} description={description} />
             ))}
           </div>
         </Section>
-        <Section title="About the shop" description="A short statement about the shop, used where the site describes itself (for example to AI assistants reading /llms.txt).">
+        <Section title="About the shop" description="A short statement about the shop, set large on the home page and used where the site describes itself (for example to AI assistants reading /llms.txt). Put *asterisks* around words to set them in italics.">
           <Textarea label="Manifesto" rows={4} value={d.manifesto} error={s.err.manifesto} onChange={(e) => set({ manifesto: e.target.value })} hint={<Counter value={d.manifesto} max={600} />} />
         </Section>
       </Card>

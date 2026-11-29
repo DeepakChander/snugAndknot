@@ -385,12 +385,19 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  categories: boolean
+  /** One piece set large under the promises line (In focus). */
+  spotlight: boolean
   newIn: boolean
   collections: boolean
   reviews: boolean
   journal: boolean
   promises: boolean
+  /** The shop's statement (About the shop) set large between the rows of pieces. */
+  story: boolean
+  /** Departments with no pieces yet, with an email sign-up. */
+  comingSoon: boolean
+  /** Size guide, care and contact links. */
+  help: boolean
 }
 
 /** The campaign band on the home page: one of the shop's collections, set large. */
