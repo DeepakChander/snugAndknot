@@ -382,26 +382,6 @@ async function main() {
   process.exit(failures ? 1 : 0)
 }
 
-/** The home page's "Shop by category" section as HTML, '' when it is not rendered, null when the page failed. */
-async function homeCategoryGrid() {
-  const res = await fetch(BASE + '/', { headers: { 'X-Real-IP': RUN_IP } })
-  if (res.status !== 200) return null
-  const html = await res.text()
-  const start = html.indexOf('aria-labelledby="category-grid-title"')
-  return start === -1 ? '' : html.slice(start, html.indexOf('</section>', start))
-}
-
-/** Re-reads the home page until `ok(grid)` holds; a save revalidates the page, which may take a request or two. */
-async function waitForHome(ok, tries = 10) {
-  let grid = null
-  for (let i = 0; i < tries; i++) {
-    grid = await homeCategoryGrid()
-    if (grid !== null && ok(grid)) return { ok: true, grid }
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  return { ok: false, grid: grid ?? 'home page did not return 200' }
-}
-
 async function departmentChecks() {
   console.log('\nDepartments and their categories')
   const page = await anon.get('/shop/men/t-shirts')
@@ -441,28 +421,25 @@ async function departmentChecks() {
   check('…and its page is back (200)', back, null)
 }
 
+// The home page no longer has a category row (In focus took its place), so these check that the
+// category badge and "show on home page" fields still save as before; nothing on the page reads them.
 async function categoryGridChecks() {
-  console.log('\nAdmin: home page category grid')
+  console.log('\nAdmin: category badge and home page fields')
   const cats = (await admin.get('/api/admin/categories')).data.categories
   const original = cats.find((c) => c.slug === 'women-knitwear')
   check('categories carry badge and showOnHome', original && typeof original.badge === 'string' && typeof original.showOnHome === 'boolean', original)
   check('categories carry department, menu group and showInMenu', original?.department === 'women' && original?.group === 'Topwear' && original?.showInMenu === true, original)
   if (!original) return
   const url = '/api/admin/categories/women-knitwear'
-  const tile = 'href="/shop/women/knitwear"'
   try {
     const withBadge = await admin.put(url, { ...original, badge: '  3XL TO 6XL  ', showOnHome: true })
     check('admin sets a badge (trimmed) → 200', withBadge.status === 200 && withBadge.data.category?.badge === '3XL TO 6XL' && withBadge.data.category?.showOnHome === true, withBadge.data)
-    const shown = await waitForHome((g) => g.includes(tile) && g.includes('3XL TO 6XL'))
-    check('home grid shows the category tile with its badge', shown.ok, shown.grid.slice(0, 300))
     const max = await admin.put(url, { ...original, badge: 'X'.repeat(24) })
     check('24-character badge accepted → 200', max.status === 200 && max.data.category?.badge.length === 24, max.data)
     const tooLong = await admin.put(url, { ...original, badge: 'X'.repeat(25) })
     check('badge longer than 24 characters → 422', tooLong.status === 422, tooLong.data)
     const hidden = await admin.put(url, { ...original, badge: '3XL TO 6XL', showOnHome: false })
     check('admin hides a category from the home page → 200', hidden.status === 200 && hidden.data.category?.showOnHome === false, hidden.data)
-    const gone = await waitForHome((g) => !g.includes(tile))
-    check('hidden category has no tile on the home grid', gone.ok, gone.grid.slice(0, 300))
     const page = await anon.get('/shop/women/knitwear')
     check('hidden category keeps its own page → 200', page.status === 200, page.status)
     const bare = await admin.put(url, { slug: original.slug, title: original.title, description: original.description, image: original.image, position: original.position })
@@ -614,6 +591,8 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('home hero opens on the campaign photograph by default', homeHtml.includes('%2Fimages%2Fhero%2Fcampaign.webp'), null)
   check('…with the Women, Men and Kids photographs under it', ['Women', 'Men', 'Kids'].every((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
+  check('home page shows the In focus piece by default', homeHtml.includes('id="spotlight-title"'), null)
+  check('…and no category row any more', !homeHtml.includes('id="category-grid-title"'), null)
   const sections = settings.homepage.sections ?? {}
   const hideNewIn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, sections: { ...sections, newIn: false } } })
   check('admin hides the New in section → 200', hideNewIn.status === 200 && hideNewIn.data.value?.sections?.newIn === false, hideNewIn.data)

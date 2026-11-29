@@ -385,7 +385,8 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  categories: boolean
+  /** One piece set large under the promises line (In focus). */
+  spotlight: boolean
   newIn: boolean
   collections: boolean
   reviews: boolean

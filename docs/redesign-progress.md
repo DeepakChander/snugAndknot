@@ -135,9 +135,12 @@ Review on 2026-11-29: on the live site 18 of the 20 category tiles and all four 
 about 14 screens to reach the footer. Now:
 
 - **Promises** moved up: one thin line right under the hero.
-- **Shop by category** is one short row of small tiles, only for categories with active pieces
-  (as the Categories admin already promised), each with its piece count. A last tile points to
-  Coming soon when a department has nothing yet.
+- **Shop by category** is gone from the home page (the owner's call: too many tiles of clothes).
+  In its place, **In focus**: one piece set large, two of its photographs, its price, a few lines
+  about it, fabric / fit / care, and its sizes to add straight to the bag. It is the first featured
+  piece in stock (else the first bestseller, else the newest), and New in leaves that piece out.
+  The category badge and "Show on home page" controls left the Categories admin with it (the
+  values stay saved); categories keep their pages, menu entries and photographs.
 - **New in** is one row that scrolls sideways (arrows on a computer), in-stock pieces first;
   sold-out ones only fill a row shorter than four. A Bestsellers tab appears when pieces are
   marked Bestseller.
@@ -147,7 +150,8 @@ about 14 screens to reach the footer. Now:
   **Coming soon** (open departments with no pieces, with their hero photograph and a Notify me
   sign-up) and **Before you buy** (size guide, care, contact).
 - **Journal** is shorter: the latest story large, the next two as lines.
-- Each new section has its own switch in Admin → Settings → Home page → Sections.
+- Each new section has its own switch in Admin → Settings → Home page → Sections (In focus took
+  the old Shop by category switch's place).
 
 ## Before going live
 

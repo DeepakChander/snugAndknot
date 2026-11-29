@@ -583,7 +583,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['categories', 'Shop by category', 'One row of the categories set to Show on home page in Categories; a category gets its tile once it has active pieces.'],
+                ['spotlight', 'In focus', 'One piece set large under the promises line: the first featured piece in stock, with sizes to add to the bag.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],

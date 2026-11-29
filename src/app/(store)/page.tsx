@@ -1,5 +1,5 @@
 import HomeHero, { type HeroPanelView } from '@/components/home/HomeHero'
-import CategoryRail, { type CategoryTile } from '@/components/home/CategoryRail'
+import Spotlight from '@/components/home/Spotlight'
 import ProductRail, { type ProductList } from '@/components/home/ProductRail'
 import Collections from '@/components/home/Collections'
 import HomeFeature from '@/components/home/HomeFeature'
@@ -7,18 +7,18 @@ import Statement from '@/components/home/Statement'
 import ClientReviews from '@/components/home/ClientReviews'
 import ShowcaseReviews from '@/components/home/ShowcaseReviews'
 import VideoWall from '@/components/home/VideoWall'
-import ComingSoon, { joinTitles, type SoonDepartment } from '@/components/home/ComingSoon'
+import ComingSoon, { type SoonDepartment } from '@/components/home/ComingSoon'
 import HelpStrip from '@/components/home/HelpStrip'
 import JournalCards from '@/components/home/JournalCards'
 import Promises from '@/components/home/Promises'
 import type { Metadata } from 'next'
-import { getAllCategories, getCollections, getLatestReviews, getProducts, getStoreSettings } from '@/server/catalog'
+import { getCollections, getLatestReviews, getProducts, getStoreSettings } from '@/server/catalog'
 import JsonLd from '@/components/seo/JsonLd'
 import { organizationLd, websiteLd } from '@/lib/seo'
 import { JOURNAL } from '@/lib/journal'
 import { buildWall } from '@/lib/video'
 import type { HomeSections, Product } from '@/types/commerce'
-import { categoryHref, DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
+import { DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
 
 export const metadata: Metadata = { alternates: { canonical: '/', types: { 'application/rss+xml': [{ url: '/journal/feed.xml', title: 'Snug&Knot Journal' }] } } }
 
@@ -38,19 +38,18 @@ function railOf(list: Product[]): Product[] {
 }
 
 /**
- * The home page, top to bottom: hero, the promises line, Shop by category, New in, the campaign
- * band, the shop's statement, Collections, the video wall, customer reviews, Coming soon, Before
- * you buy and the Journal. The rows of pieces and the quiet sections take turns, so the page is
- * never one grid after another. Each section after the hero can be switched off in Admin →
- * Settings → Home page (the video wall under Video wall), and each stays out of the page on its
- * own while it has nothing real to show: no category, collection or campaign band that would
- * open on an empty page.
+ * The home page, top to bottom: hero, the promises line, In focus (one piece set large), New in,
+ * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
+ * soon, Before you buy and the Journal. The rows of pieces and the quiet sections take turns, so
+ * the page is never one grid after another. Each section after the hero can be switched off in
+ * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
+ * on its own while it has nothing real to show: no piece out of stock in focus, no collection or
+ * campaign band that would open on an empty page.
  */
 export default async function HomePage() {
-  const [products, collections, allCategories, latest, settings] = await Promise.all([
+  const [products, collections, latest, settings] = await Promise.all([
     getProducts({ sort: 'featured' }),
     getCollections(),
-    getAllCategories(),
     getLatestReviews(6),
     getStoreSettings(),
   ])
@@ -76,24 +75,6 @@ export default async function HomePage() {
     // Over a campaign photograph the panels are only links, so they need no photograph of their own.
     .filter((p) => p.image || settings.homepage.heroImage)
 
-  // Active pieces per category: a category gets a tile only once it has one.
-  const counts = new Map<string, number>()
-  for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1)
-
-  // "Shop by category": each open department's categories that the admin left on the home page and
-  // that have pieces, in admin order; a Kids category is named with its group ("Boys T-shirts").
-  const tiles: CategoryTile[] = allCategories
-    .filter((c) => c.department && open.includes(c.department as Department) && c.showOnHome && (counts.get(c.slug) ?? 0) > 0)
-    .map((c) => ({
-      slug: c.slug,
-      href: categoryHref(c),
-      title: c.department === 'kids' && c.group ? `${c.group} ${c.title}` : c.title,
-      badge: c.badge,
-      image: c.image,
-      department: c.department as Department,
-      count: counts.get(c.slug) ?? 0,
-    }))
-
   // Open departments with no pieces at all are said once, in "Coming soon", with their hero photograph.
   const soon: SoonDepartment[] = on('comingSoon')
     ? open
@@ -101,9 +82,18 @@ export default async function HomePage() {
         .map((d) => ({ title: DEPARTMENT_TITLES[d], image: adminPanels.find((p) => department(p.href) === d)?.image ?? '' }))
     : []
 
-  // New in: the latest pieces; Bestsellers: the pieces marked Bestseller, in featured order. The
-  // Bestsellers tab only when it is a list of its own (at least two, not the same as New in).
-  const newest = railOf([...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)))
+  const byNewest = [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+
+  // In focus: the first featured piece in stock (products come in featured order), else the first
+  // bestseller in stock, else the newest piece in stock; with none in stock there is no section.
+  const spotlight = on('spotlight')
+    ? (products.find((p) => p.featured && inStock(p)) ?? products.find((p) => p.bestseller && inStock(p)) ?? byNewest.find(inStock))
+    : undefined
+
+  // New in: the latest pieces, leaving out the piece in focus just above it while at least RAIL_MIN
+  // others remain; Bestsellers: the pieces marked Bestseller, in featured order. The Bestsellers tab
+  // only when it is a list of its own (at least two, not the same as New in).
+  const newest = railOf(spotlight && products.length - 1 >= RAIL_MIN ? byNewest.filter((p) => p.id !== spotlight.id) : byNewest)
   const best = railOf(products.filter((p) => p.bestseller))
   const sameAsNew = best.length === newest.length && best.every((p, i) => p.id === newest[i]?.id)
   const lists: ProductList[] = [
@@ -125,7 +115,7 @@ export default async function HomePage() {
       <JsonLd data={[organizationLd(settings), websiteLd(settings)]} />
       <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} />
       {on('promises') ? <Promises /> : null}
-      {on('categories') ? <CategoryRail tiles={tiles} soon={soon.length ? { label: joinTitles(soon.map((d) => d.title)), href: '#coming-soon' } : undefined} /> : null}
+      {spotlight ? <Spotlight product={spotlight} /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
