@@ -391,6 +391,12 @@ export interface HomeSections {
   reviews: boolean
   journal: boolean
   promises: boolean
+  /** The shop's statement (About the shop) set large between the rows of pieces. */
+  story: boolean
+  /** Departments with no pieces yet, with an email sign-up. */
+  comingSoon: boolean
+  /** Size guide, care and contact links. */
+  help: boolean
 }
 
 /** The campaign band on the home page: one of the shop's collections, set large. */

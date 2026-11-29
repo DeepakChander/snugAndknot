@@ -538,7 +538,18 @@ export const settingsSchemas = {
       .optional(),
     // Optional: a save without it shows every section (saveSettings fills in defaults).
     sections: z
-      .object({ categories: z.boolean(), newIn: z.boolean(), collections: z.boolean(), reviews: z.boolean(), journal: z.boolean(), promises: z.boolean() })
+      .object({
+        categories: z.boolean(),
+        newIn: z.boolean(),
+        collections: z.boolean(),
+        reviews: z.boolean(),
+        journal: z.boolean(),
+        promises: z.boolean(),
+        // Added later: optional, so a save from an older admin page still passes (saveSettings fills in defaults).
+        story: z.boolean().optional(),
+        comingSoon: z.boolean().optional(),
+        help: z.boolean().optional(),
+      })
       .optional(),
     // Optional: a save without it gets the default Women / Men / Kids panels (saveSettings fills in defaults).
     heroPanels: z

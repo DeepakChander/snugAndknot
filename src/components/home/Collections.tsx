@@ -6,12 +6,13 @@ import type { Collection, Product } from '@/types/commerce'
 /**
  * The featured collections as large photograph tiles (up to three), each with its name, a line
  * about it and how many pieces it holds. Managed in Admin → Collections: the featured ones, in order.
+ * A collection with no active pieces yet gets no tile (its page would only say "0 pieces").
  */
 export default function Collections({ collections, products }: { collections: Collection[]; products: Product[] }) {
   const live = new Set(products.map((p) => p.id))
   const shown = collections
     .filter((c) => c.featured || collections.length <= 3)
-    .filter((c) => c.image)
+    .filter((c) => c.image && c.productIds.some((id) => live.has(id)))
     .slice(0, 3)
   if (!shown.length) return null
 
@@ -29,11 +30,14 @@ export default function Collections({ collections, products }: { collections: Co
             View all
           </Link>
         </div>
-        <ul className={`mt-8 grid gap-3 md:gap-4 ${shown.length === 1 ? '' : shown.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+        {/* A row you swipe on a phone (one tile at a time would be three screens tall), a grid from md up. */}
+        <ul
+          className={`no-scrollbar -mx-[var(--gutter)] mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-gutter md:mx-0 md:grid md:gap-4 md:overflow-visible md:px-0 ${shown.length === 1 ? '' : shown.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
+        >
           {shown.map((c) => {
             const count = c.productIds.filter((id) => live.has(id)).length
             return (
-              <li key={c.id}>
+              <li key={c.id} className={`shrink-0 snap-start md:w-auto ${shown.length === 1 ? 'w-full' : 'w-[78vw]'}`}>
                 <Link href={`/collections/${c.handle}`} className="group block">
                   <span className="relative block aspect-[4/5] overflow-hidden bg-parchment">
                     <Image src={c.image} alt="" fill sizes={`(min-width: 768px) ${Math.round(100 / shown.length)}vw, 100vw`} className="object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" unoptimized={c.image.startsWith('/api/media/')} />

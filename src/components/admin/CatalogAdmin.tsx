@@ -230,7 +230,7 @@ function CategoryRow({ category, isNew, groups, onDone }: { category: Category; 
             <Input label="Order" type="number" min={0} value={c.position} onChange={(e) => setC({ ...c, position: Number(e.target.value) || 0 })} hint="Lower shows first." />
           </div>
           <Toggle checked={c.showInMenu} onChange={(v) => setC({ ...c, showInMenu: v })} label="Show in the menu" description="Lists this category under its department in the navigation, once it has active pieces." />
-          <Toggle checked={c.showOnHome} onChange={(v) => setC({ ...c, showOnHome: v })} label="Show on home page" description="Gives this category a tile in the home page's category grid, once it has active pieces." />
+          <Toggle checked={c.showOnHome} onChange={(v) => setC({ ...c, showOnHome: v })} label="Show on home page" description="Gives this category a tile in the home page's category row, once it has active pieces." />
         </div>
         <ImageField label="Image" value={c.image} onChange={(v) => setC({ ...c, image: v })} />
         <div className="flex flex-row gap-2 lg:flex-col">

@@ -26,6 +26,7 @@ git diff origin/main premium-site --stat        # everything the redesign change
 | 9 | Info pages (about, contact, FAQ, policies, journal, lookbook, collections, 404) | `p9-info` | Done |
 | 10 | Premium polish: serif headings, hero photographs and campaign mode, campaign band, dark footer | `p10-polish` | Done |
 | 11 | Video wall: Instagram links play on the site; Men / Women / Kids videos on each department page | `p11-video-wall` | Done |
+| 12 | Home · below the hero, rebuilt around what is in stock (2026-11-29) | — | Done |
 
 ## Phase 1 · Header and categories
 
@@ -126,6 +127,27 @@ git diff origin/main premium-site --stat        # everything the redesign change
   pieces; the home page shows them all with All / Women / Men / Kids tabs.
 - The look follows the reference gallery: centred hashtag heading, invitation and button, square
   4:5 tiles with a "View products" count and the Instagram mark, the first eight then View all.
+
+## Phase 12 · Home below the hero
+
+Review on 2026-11-29: on the live site 18 of the 20 category tiles and all four collection links
+(campaign band included) opened empty pages, New in showed four sold-out pieces, and a phone needed
+about 14 screens to reach the footer. Now:
+
+- **Promises** moved up: one thin line right under the hero.
+- **Shop by category** is one short row of small tiles, only for categories with active pieces
+  (as the Categories admin already promised), each with its piece count. A last tile points to
+  Coming soon when a department has nothing yet.
+- **New in** is one row that scrolls sideways (arrows on a computer), in-stock pieces first;
+  sold-out ones only fill a row shorter than four. A Bestsellers tab appears when pieces are
+  marked Bestseller.
+- **Campaign band** and **Collections** stay out while their collection has no active pieces.
+  Collections swipe sideways on a phone.
+- New: **About the shop** (the manifesto from Admin → Settings → Home page, set large),
+  **Coming soon** (open departments with no pieces, with their hero photograph and a Notify me
+  sign-up) and **Before you buy** (size guide, care, contact).
+- **Journal** is shorter: the latest story large, the next two as lines.
+- Each new section has its own switch in Admin → Settings → Home page → Sections.
 
 ## Before going live
 
