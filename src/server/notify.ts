@@ -272,3 +272,98 @@ export async function notify(n: Notice): Promise<void> {
     console.error('[notify] could not record notice', n.type, err)
   }
 }
+
+/* ─────────────────────────── Emails to customers ─────────────────────────── */
+
+/**
+ * An email to a customer (order confirmation and updates, sign-in codes), in the shop's own look:
+ * no "store notice" header, no admin links, replies go to the store's address. It goes through the
+ * same queue as the store notices (recorded first, sent after the response, retried, listed in
+ * Admin → Emails), and like them it never throws into the caller.
+ */
+export interface CustomerMail {
+  /** Stable event name, e.g. "customer.order_confirmed". */
+  type: string
+  to: string
+  subject: string
+  /** The large line at the top. */
+  heading: string
+  intro: string
+  /** A code set large under the intro (sign-in codes). */
+  code?: string
+  sections?: Section[]
+  /** A button to a page of the shop (a site path). */
+  action?: { label: string; path: string }
+  /** A small line at the bottom (e.g. why the email was sent). */
+  footnote?: string
+}
+
+export function renderCustomer(m: CustomerMail, storeName = 'Snug&Knot'): { subject: string; text: string; html: string } {
+  const subject = clean(m.subject).slice(0, 220)
+  const text: string[] = [m.heading, '', m.intro, '']
+  if (m.code) text.push(m.code, '')
+  for (const s of m.sections ?? []) {
+    if (s.title) text.push(s.title.toUpperCase())
+    for (const [k, v] of s.fields ?? []) if (v !== null && v !== undefined && v !== '') text.push(`${k}: ${v}`)
+    if (s.text) text.push(s.text)
+    for (const item of s.list ?? []) text.push(`- ${item}`)
+    text.push('')
+  }
+  if (m.action) text.push(`${m.action.label}: ${absoluteUrl(m.action.path)}`, '')
+  if (m.footnote) text.push(m.footnote, '')
+  text.push(`${storeName} · ${absoluteUrl('/')}`)
+
+  const sections = (m.sections ?? [])
+    .map((s) => {
+      const title = s.title ? `<h3 style="margin:26px 0 8px;font:600 11px/1.3 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#66625b">${esc(s.title)}</h3>` : ''
+      const rows = (s.fields ?? [])
+        .filter(([, v]) => v !== null && v !== undefined && v !== '')
+        .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#66625b;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;color:#161513">${esc(String(v))}</td></tr>`)
+        .join('')
+      const table = rows ? `<table role="presentation" style="border-collapse:collapse;font:14px/1.5 Arial,sans-serif">${rows}</table>` : ''
+      const para = s.text ? `<p style="margin:8px 0;font:14px/1.6 Arial,sans-serif;color:#161513;white-space:pre-wrap">${esc(s.text)}</p>` : ''
+      const list = s.list?.length ? `<ul style="margin:6px 0;padding-left:18px;font:14px/1.7 Arial,sans-serif;color:#161513">${s.list.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''
+      return title + table + para + list
+    })
+    .join('')
+  const code = m.code
+    ? `<p style="margin:22px 0 4px;font:700 34px/1 'Courier New',monospace;letter-spacing:.32em;color:#161513">${esc(m.code)}</p>`
+    : ''
+  const action = m.action
+    ? `<p style="margin:28px 0 0"><a href="${esc(absoluteUrl(m.action.path))}" style="display:inline-block;padding:13px 24px;background:#161513;color:#ffffff;text-decoration:none;font:600 12px/1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase">${esc(m.action.label)}</a></p>`
+    : ''
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f5f2;padding:24px">
+<div style="max-width:600px;margin:0 auto;background:#ffffff">
+<div style="padding:22px 28px;border-bottom:1px solid #eceae5;text-align:center;font:600 15px/1 Arial,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#161513">${esc(storeName)}</div>
+<div style="padding:30px 28px 34px">
+<h1 style="margin:0 0 12px;font:400 26px/1.2 Georgia,'Times New Roman',serif;color:#161513">${esc(m.heading)}</h1>
+<p style="margin:0;font:15px/1.65 Arial,sans-serif;color:#161513">${esc(m.intro)}</p>
+${code}${sections}${action}
+${m.footnote ? `<p style="margin:30px 0 0;font:12px/1.6 Arial,sans-serif;color:#66625b">${esc(m.footnote)}</p>` : ''}
+</div></div>
+<p style="max-width:600px;margin:14px auto 0;text-align:center;font:11px/1.6 Arial,sans-serif;color:#9a958b"><a href="${esc(absoluteUrl('/'))}" style="color:#9a958b">${esc(storeName)}</a></p>
+</body></html>`
+  return { subject, text: text.join('\n'), html }
+}
+
+/** Records an email to a customer and sends it after the response. Never throws. */
+export async function notifyCustomer(m: CustomerMail): Promise<void> {
+  try {
+    const to = m.to.trim()
+    if (!to) return
+    const settings = await getSettings()
+    const { subject, text, html } = renderCustomer(m, settings.store.name)
+    const id = newId('ntf')
+    await query(
+      `INSERT INTO notifications (id, type, subject, body_text, body_html, to_email, reply_to, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
+      [id, m.type, subject, text, html, to, settings.store.email?.trim() || null]
+    )
+    later(async () => {
+      await deliver(id).catch((err) => console.error('[notify] deliver failed', id, err))
+      await housekeeping()
+    })
+  } catch (err) {
+    console.error('[notify] could not record customer email', m.type, err)
+  }
+}

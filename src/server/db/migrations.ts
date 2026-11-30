@@ -653,6 +653,34 @@ UPDATE settings SET value = jsonb_set(value, '{description}', to_jsonb('Discover
  WHERE key = 'seo' AND value->>'description' IN ('Trendy, comfortable, premium everyday clothing for men, women and kids: shirts, T-shirts, knitwear, jeans, dresses and more, with 30-day returns.', 'Hand-finished knitwear in merino, cashmere blends and long-staple cotton: cardigans and knit tees made in small runs to be worn for years.');
 `,
   },
+  {
+    version: 20,
+    name: 'cash-on-delivery-on',
+    // The owner asked for cash on delivery next to online payment (2026-11-30). Version 16 had
+    // switched it off where Razorpay was connected. It stays an admin switch (Settings → Checkout &
+    // shipping → Cash on delivery); a shop with no commerce row already gets it by default.
+    sql: `
+UPDATE settings SET value = jsonb_set(value, '{codEnabled}', 'true'::jsonb), updated_at = now() WHERE key = 'commerce';
+`,
+  },
+  {
+    version: 21,
+    name: 'sign-in-codes',
+    // One-time codes for signing in by email (server/otp.ts). Only a keyed hash of each code is kept;
+    // a code lasts 10 minutes, is used once and dies after 5 wrong tries. Rows go after a day.
+    sql: `
+CREATE TABLE IF NOT EXISTS login_codes (
+  id          TEXT PRIMARY KEY,
+  email       TEXT NOT NULL,
+  code_hash   TEXT NOT NULL,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  attempts    INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  used_at     TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_codes_email_idx ON login_codes (email, created_at DESC);
+`,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

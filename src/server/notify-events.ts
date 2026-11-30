@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { query } from '@/server/db/client'
 import { getSettings } from '@/server/repo/settings'
 import { UNPAID_ONLINE } from '@/server/repo/orders'
-import { notify, type Field, type Section } from '@/server/notify'
+import { notify, notifyCustomer, type Field, type Section } from '@/server/notify'
 import { mailConfig } from '@/server/mail'
 import { formatMoney } from '@/lib/format'
 import { findCurrency } from '@/lib/currency'
@@ -846,3 +846,113 @@ export const testEmail = safely('testEmail', async (by: string) => {
     sections: [{ fields: [['Sent by', by], ['When', new Date().toUTCString()]] }],
   })
 })
+
+/* ───────────────────────── Emails to customers ───────────────────────── */
+
+const firstName = (o: Order) => o.shippingAddress.firstName?.trim() || o.customerName.split(' ')[0] || 'there'
+const trackPath = (o: Order) => `/track?order=${encodeURIComponent(o.orderNumber)}`
+
+/**
+ * The customer's order confirmation: a cash-on-delivery order as soon as it is placed, an online
+ * one once its payment is confirmed (the same moments the store hears about it).
+ */
+export const orderConfirmationToCustomer = safely('orderConfirmationToCustomer', async (order: Order) => {
+  const m = await money(order.currency)
+  const { commerce } = await getSettings()
+  const cod = order.paymentMethod === 'cod'
+  const pieces = order.items.reduce((s, i) => s + i.quantity, 0)
+  await notifyCustomer({
+    type: 'customer.order_confirmed',
+    to: order.email,
+    subject: cod ? `Order ${order.orderNumber} placed: pay ${m(order.total)} on delivery` : `Order ${order.orderNumber} confirmed`,
+    heading: cod ? 'Thank you, your order is placed' : 'Thank you, your order is confirmed',
+    intro: cod
+      ? `Hi ${firstName(order)}, we have received order ${order.orderNumber} (${pieces} piece${pieces === 1 ? '' : 's'}). You pay ${m(order.total)} in cash when it is delivered.`
+      : `Hi ${firstName(order)}, we have received your payment of ${m(order.total)} for order ${order.orderNumber} (${pieces} piece${pieces === 1 ? '' : 's'}).`,
+    sections: [
+      { title: 'Your order', list: itemLines(order, m) },
+      {
+        title: 'Summary',
+        fields: [
+          ['Subtotal', m(order.subtotal)],
+          ['Discount', order.discount ? `−${m(order.discount)}${order.couponCode ? ` (${order.couponCode})` : ''}` : null],
+          ['Shipping', order.shipping ? `${m(order.shipping)} (${order.shippingMethod})` : `Free (${order.shippingMethod})`],
+          ['Tax', order.tax ? m(order.tax) : null],
+          [cod ? 'To pay on delivery' : 'Total paid', m(order.total)],
+          ['Payment', cod ? 'Cash on delivery' : 'Paid online'],
+        ],
+      },
+      {
+        title: 'Delivery',
+        fields: [
+          ['Ship to', addressLines(order)],
+          ['Phone', order.shippingAddress.phone],
+          ['Estimated delivery', commerce.deliveryEstimate?.trim() || null],
+        ],
+      },
+      {
+        title: 'What happens next',
+        list: [
+          'We pack your order and email you again when it ships, with its tracking number.',
+          ...(cod ? [`Keep ${m(order.total)} ready in cash for the courier.`] : []),
+          'You can follow the order from your account, or with your order number on Track an order.',
+        ],
+      },
+    ],
+    action: { label: 'Track your order', path: trackPath(order) },
+    footnote: `Questions about this order? Reply to this email and mention ${order.orderNumber}.`,
+  })
+})
+
+/** The customer hears when their order ships, is delivered or is cancelled (other changes stay in the shop). */
+export const orderStatusToCustomer = safely('orderStatusToCustomer', async (before: Order, after: Order) => {
+  // An unpaid online checkout was never confirmed to the customer, so its changes are not theirs to hear about.
+  if (before.status === after.status || before.status === 'pending_payment') return
+  const m = await money(after.currency)
+  const { commerce } = await getSettings()
+  const cod = after.paymentMethod === 'cod'
+  const base = { to: after.email, action: { label: 'Track your order', path: trackPath(after) }, footnote: `Questions? Reply to this email and mention ${after.orderNumber}.` }
+  if (after.status === 'shipped') {
+    await notifyCustomer({
+      ...base,
+      type: 'customer.order_shipped',
+      subject: `Order ${after.orderNumber} is on its way`,
+      heading: 'Your order is on its way',
+      intro: `Hi ${firstName(after)}, order ${after.orderNumber} has left us.${cod ? ` Please keep ${m(after.total)} ready in cash for the courier.` : ''}`,
+      sections: [{ fields: [['Tracking number', after.trackingNumber], ['Ship to', addressLines(after)], ['Estimated delivery', commerce.deliveryEstimate?.trim() || null]] }],
+    })
+  } else if (after.status === 'delivered') {
+    await notifyCustomer({
+      ...base,
+      type: 'customer.order_delivered',
+      subject: `Order ${after.orderNumber} was delivered`,
+      heading: 'Your order was delivered',
+      intro: `Hi ${firstName(after)}, order ${after.orderNumber} was delivered. We hope you love it.`,
+      sections: [{ text: `Something not right? You can start a return from your account within ${commerce.returnWindowDays} days.` }],
+      action: { label: 'Your orders', path: '/account/orders' },
+    })
+  } else if (after.status === 'cancelled') {
+    await notifyCustomer({
+      ...base,
+      type: 'customer.order_cancelled',
+      subject: `Order ${after.orderNumber} was cancelled`,
+      heading: 'Your order was cancelled',
+      intro: `Hi ${firstName(after)}, order ${after.orderNumber} has been cancelled.${after.paymentMethod === 'razorpay' && after.paymentStatus !== 'pending' ? ' If you paid online, we will be in touch about your refund.' : ''}`,
+      sections: [{ list: itemLines(after, m) }],
+    })
+  }
+})
+
+/** A sign-in code, by email. The code is never put in the subject, so the email log does not show it. */
+export async function loginCodeToCustomer(email: string, code: string, minutes: number, isNew: boolean): Promise<void> {
+  const { store } = await getSettings()
+  await notifyCustomer({
+    type: 'customer.login_code',
+    to: email,
+    subject: `Your ${store.name} sign-in code`,
+    heading: isNew ? 'Your code to create an account' : 'Your sign-in code',
+    intro: `Enter this code on ${store.name} to ${isNew ? 'create your account' : 'sign in'}. It works once, for the next ${minutes} minutes.`,
+    code,
+    footnote: 'Did not ask for a code? You can ignore this email: nobody can sign in without it.',
+  })
+}

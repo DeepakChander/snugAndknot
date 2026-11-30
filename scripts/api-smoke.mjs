@@ -332,6 +332,7 @@ async function main() {
   check('category in use cannot be deleted → 409', catDel.status === 409, catDel.data)
   await categoryGridChecks()
   await departmentChecks()
+  await codeSignInChecks()
   const settings = (await admin.get('/api/admin/settings')).data.settings
   const ann = await admin.put('/api/admin/settings', { section: 'announcement', value: { ...settings.announcement, messages: ['Smoke test banner'] } })
   check('save announcement settings', ann.status === 200 && ann.data.value.messages[0] === 'Smoke test banner', ann.data)
@@ -380,6 +381,35 @@ async function main() {
 
   console.log(`\n${passes} passed, ${failures} failed\n`)
   process.exit(failures ? 1 : 0)
+}
+
+/**
+ * Signing in by email code, and the mobile number cash on delivery needs. The full code round trip
+ * runs only on a development server without mail, which returns the code in the response.
+ */
+async function codeSignInChecks() {
+  console.log('\nSign in by email code')
+  const stamp = Date.now().toString(36)
+  const email = `code-${stamp}@example.com`
+  const c = new Client('code', `10.253.${Math.floor(Math.random() * 250)}.4`)
+  const sent = await c.post('/api/auth/otp/request', { email })
+  check('ask for a sign-in code → 200, new address', sent.status === 200 && sent.data.isNew === true, sent.data)
+  check('not six digits → 422', (await c.post('/api/auth/otp/verify', { email, code: '12ab' })).status === 422)
+  if (sent.data.devCode) {
+    const wrong = sent.data.devCode === '000000' ? '111111' : '000000'
+    check('wrong code → 401', (await c.post('/api/auth/otp/verify', { email, code: wrong })).status === 401)
+    const ok = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester' })
+    check('right code → 201, account made and signed in', ok.status === 201 && ok.data.created === true && (await c.get('/api/auth/me')).data.user?.email === email, ok.data)
+    check('the same code cannot be used twice', (await new Client('code-replay').post('/api/auth/otp/verify', { email, code: sent.data.devCode })).status === 401)
+  } else {
+    console.log('  (mail is set up: the code went by email, so the round trip is skipped)')
+  }
+  check('the store owner cannot sign in by code → 400', (await new Client('code-owner').post('/api/auth/otp/request', { email: ADMIN_EMAIL })).status === 400)
+  const products = (await anon.get('/api/products')).data.products
+  const v = products.flatMap((p) => p.variants).find((x) => x.inventory >= 2)
+  const noPhone = { ...address, phone: '' }
+  const cod = await c.post('/api/orders', { lines: [{ variantId: v.id, quantity: 1 }], shippingMethod: 'standard', email, address: noPhone, paymentMethod: 'cod' })
+  check('cash on delivery without a mobile number → 422 on address.phone', cod.status === 422 && !!cod.data.fields?.['address.phone'], cod.data)
 }
 
 async function departmentChecks() {
