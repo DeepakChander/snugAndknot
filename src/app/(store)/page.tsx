@@ -1,5 +1,5 @@
 import HomeHero, { type HeroPanelView } from '@/components/home/HomeHero'
-import Spotlight from '@/components/home/Spotlight'
+import Workshop from '@/components/home/Workshop'
 import ProductRail, { type ProductList } from '@/components/home/ProductRail'
 import Collections from '@/components/home/Collections'
 import HomeFeature from '@/components/home/HomeFeature'
@@ -38,7 +38,8 @@ function railOf(list: Product[]): Product[] {
 }
 
 /**
- * The home page, top to bottom: hero, the promises line, In focus (one piece set large), New in,
+ * The home page, top to bottom: hero (one banner, or a slideshow of several), the promises line,
+ * Made by us (the workshop), New in,
  * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
  * soon, Before you buy and the Journal. The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
@@ -84,16 +85,9 @@ export default async function HomePage() {
 
   const byNewest = [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 
-  // In focus: the first featured piece in stock (products come in featured order), else the first
-  // bestseller in stock, else the newest piece in stock; with none in stock there is no section.
-  const spotlight = on('spotlight')
-    ? (products.find((p) => p.featured && inStock(p)) ?? products.find((p) => p.bestseller && inStock(p)) ?? byNewest.find(inStock))
-    : undefined
-
-  // New in: the latest pieces, leaving out the piece in focus just above it while at least RAIL_MIN
-  // others remain; Bestsellers: the pieces marked Bestseller, in featured order. The Bestsellers tab
-  // only when it is a list of its own (at least two, not the same as New in).
-  const newest = railOf(spotlight && products.length - 1 >= RAIL_MIN ? byNewest.filter((p) => p.id !== spotlight.id) : byNewest)
+  // New in: the latest pieces; Bestsellers: the pieces marked Bestseller, in featured order. The
+  // Bestsellers tab only when it is a list of its own (at least two, not the same as New in).
+  const newest = railOf(byNewest)
   const best = railOf(products.filter((p) => p.bestseller))
   const sameAsNew = best.length === newest.length && best.every((p, i) => p.id === newest[i]?.id)
   const lists: ProductList[] = [
@@ -115,7 +109,7 @@ export default async function HomePage() {
       <JsonLd data={[organizationLd(settings), websiteLd(settings)]} />
       <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} />
       {on('promises') ? <Promises /> : null}
-      {spotlight ? <Spotlight product={spotlight} /> : null}
+      {on('workshop') ? <Workshop /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}

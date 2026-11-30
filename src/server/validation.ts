@@ -546,6 +546,21 @@ export const settingsSchemas = {
   homepage: z.object({
     // Optional (saveSettings fills in defaults): the wide campaign photograph and the campaign band.
     heroImage: imageUrl.optional(),
+    // Optional: more banners for the hero slideshow (a save from an older admin page has none).
+    heroSlides: z
+      .array(
+        z.object({
+          image: imageUrl.refine((v) => v !== '', 'Upload a photograph for this banner'),
+          mobileImage: imageUrl.default(''),
+          eyebrow: trimmed(80).default(''),
+          title: trimmed(160).default(''),
+          subtitle: trimmed(400).default(''),
+          ctaLabel: trimmed(40).default(''),
+          ctaHref: linkUrl.default(''),
+        })
+      )
+      .max(5, 'At most 5 more banners')
+      .optional(),
     feature: z
       .object({ enabled: z.boolean(), collectionHandle: trimmed(120), image: imageUrl, ctaLabel: trimmed(40) })
       .optional(),
@@ -558,9 +573,9 @@ export const settingsSchemas = {
         journal: z.boolean(),
         promises: z.boolean(),
         // Added later: optional, so a save from an older admin page still passes (saveSettings fills in
-        // defaults). The old `categories` switch went with the category row; a save that still sends it
-        // passes, and the key is dropped.
-        spotlight: z.boolean().optional(),
+        // defaults). The old `categories` and `spotlight` (In focus) switches went with their sections;
+        // a save that still sends one passes, and the key is dropped.
+        workshop: z.boolean().optional(),
         story: z.boolean().optional(),
         comingSoon: z.boolean().optional(),
         help: z.boolean().optional(),

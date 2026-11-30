@@ -1,0 +1,181 @@
+'use client'
+
+import Image from 'next/image'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight } from '@/components/kit/icons'
+import { cn } from '@/lib/format'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { useReducedMotion } from '@/hooks/use-reduced-motion'
+
+export interface HeroSlideView {
+  image: string
+  /** Portrait photograph for phones; empty: the wide one, cropped. */
+  mobileImage: string
+  /** Where the wide photograph is anchored when it is cropped (object-position classes). */
+  position: string
+  /** The copy over the photograph (eyebrow, title, subtitle, buttons), rendered by the server. */
+  copy: ReactNode
+}
+
+/** How long each banner stays, and the fade between two. */
+const HOLD_MS = 6000
+const FADE_MS = 900
+
+/**
+ * The hero's photographs, with their copy over the lower left. One banner sits still. Two or more
+ * fade from one to the next every six seconds; the change pauses while the pointer or keyboard
+ * focus is on the hero, while the tab is hidden, and for people who ask for reduced motion (they
+ * move on with the arrows). A pause button stops it for good, and a phone can swipe.
+ */
+export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[]; label: string }) {
+  const n = slides.length
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const reduced = useReducedMotion()
+  // The other banners' photographs load once the page has hydrated, so they never slow the first one down.
+  const mounted = useHydrated()
+  const touchX = useRef<number | null>(null)
+
+  useEffect(() => {
+    const onVisibility = () => setHidden(document.visibilityState === 'hidden')
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
+  const go = useCallback((to: number) => setIndex(((to % n) + n) % n), [n])
+  const running = n > 1 && !paused && !hovering && !hidden && !reduced
+
+  useEffect(() => {
+    if (!running) return
+    const t = window.setTimeout(() => go(index + 1), HOLD_MS)
+    return () => window.clearTimeout(t)
+  }, [running, index, go])
+
+  if (!n) return null
+  const many = n > 1
+
+  return (
+    <div
+      role={many ? 'region' : undefined}
+      aria-roledescription={many ? 'carousel' : undefined}
+      aria-label={many ? label : undefined}
+      className="relative h-full"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+      onFocusCapture={() => setHovering(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHovering(false)
+      }}
+      onTouchStart={(e) => (touchX.current = e.touches[0]?.clientX ?? null)}
+      onTouchEnd={(e) => {
+        const start = touchX.current
+        touchX.current = null
+        const end = e.changedTouches[0]?.clientX
+        if (!many || start === null || end === undefined || Math.abs(end - start) < 40) return
+        go(index + (end < start ? 1 : -1))
+      }}
+    >
+      <div aria-live={many && !running ? 'polite' : 'off'} className="h-full">
+        {slides.map((s, i) => {
+          const active = i === index
+          const load = i === 0 || mounted
+          return (
+            <div
+              key={i}
+              role={many ? 'group' : undefined}
+              aria-roledescription={many ? 'slide' : undefined}
+              aria-label={many ? `${i + 1} of ${n}` : undefined}
+              aria-hidden={!active || undefined}
+              inert={!active}
+              className={cn('absolute inset-0 transition-opacity ease-out', active ? 'z-[1] opacity-100' : 'z-0 opacity-0')}
+              style={{ transitionDuration: `${FADE_MS}ms` }}
+            >
+              {load ? (
+                <>
+                  <Image
+                    src={s.image}
+                    alt=""
+                    fill
+                    priority={i === 0}
+                    sizes="100vw"
+                    className={cn('object-cover', s.position, s.mobileImage && 'hidden md:block')}
+                    unoptimized={s.image.startsWith('/api/media/')}
+                  />
+                  {s.mobileImage ? (
+                    <Image src={s.mobileImage} alt="" fill priority={i === 0} sizes="100vw" className="object-cover md:hidden" unoptimized={s.mobileImage.startsWith('/api/media/')} />
+                  ) : null}
+                </>
+              ) : null}
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent md:bg-gradient-to-tr md:from-black/45 md:via-transparent" />
+              {/* The words leave quickly and arrive after the photograph has mostly faded in, so two titles never overlap. */}
+              <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
+                {s.copy}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {many ? (
+        // Lower left on a phone (the WhatsApp button sits lower right), lower right on a computer, kept
+        // clear of that button; a soft dark backing keeps them readable on a light photograph.
+        <div className="container-wide pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex pb-5 md:justify-end md:pb-14 md:pr-[calc(var(--gutter)+4.5rem)]">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/30 px-3 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Show banner ${i + 1} of ${n}`}
+                  aria-current={i === index ? 'true' : undefined}
+                  className="group/dot flex h-8 items-center"
+                >
+                  <span className="relative block h-[2px] w-7 overflow-hidden bg-white/35 md:w-10">
+                    {i === index ? (
+                      // While it runs the line fills over the six seconds; stopped, the current one is simply full.
+                      <span
+                        key={`${index}-${running}`}
+                        className={cn('absolute inset-y-0 left-0 bg-white', running ? 'sk-hero-progress' : 'w-full')}
+                        style={running ? { animationDuration: `${HOLD_MS}ms` } : undefined}
+                      />
+                    ) : (
+                      <span className="absolute inset-0 bg-white/0 transition-colors group-hover/dot:bg-white/60" />
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center text-white">
+              <button type="button" onClick={() => go(index - 1)} aria-label="Previous banner" className="hidden h-9 w-9 place-items-center rounded-full hover:bg-white/15 md:grid">
+                <ArrowLeft size={16} />
+              </button>
+              <button type="button" onClick={() => go(index + 1)} aria-label="Next banner" className="hidden h-9 w-9 place-items-center rounded-full hover:bg-white/15 md:grid">
+                <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                aria-label={paused ? 'Play the banners' : 'Pause the banners'}
+                aria-pressed={paused}
+                className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/15"
+              >
+                {paused ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <path d="M7 4.5v15l13-7.5z" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                  </svg>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}

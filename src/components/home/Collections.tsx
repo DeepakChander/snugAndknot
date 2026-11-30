@@ -32,7 +32,7 @@ export default function Collections({ collections, products }: { collections: Co
         </div>
         {/* A row you swipe on a phone (one tile at a time would be three screens tall), a grid from md up. */}
         <ul
-          className={`no-scrollbar -mx-[var(--gutter)] mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-gutter md:mx-0 md:grid md:gap-4 md:overflow-visible md:px-0 ${shown.length === 1 ? '' : shown.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
+          className={`no-scrollbar -mx-[var(--gutter)] mt-8 flex snap-x snap-mandatory scroll-px-[var(--gutter)] gap-3 overflow-x-auto px-gutter md:mx-0 md:scroll-px-0 md:grid md:gap-4 md:overflow-visible md:px-0 ${shown.length === 1 ? '' : shown.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
         >
           {shown.map((c) => {
             const count = c.productIds.filter((id) => live.has(id)).length

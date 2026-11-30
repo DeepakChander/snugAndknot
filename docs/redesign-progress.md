@@ -27,6 +27,7 @@ git diff origin/main premium-site --stat        # everything the redesign change
 | 10 | Premium polish: serif headings, hero photographs and campaign mode, campaign band, dark footer | `p10-polish` | Done |
 | 11 | Video wall: Instagram links play on the site; Men / Women / Kids videos on each department page | `p11-video-wall` | Done |
 | 12 | Home · below the hero, rebuilt around what is in stock (2026-11-29) | — | Done |
+| 13 | Home · hero slideshow, and Made by us (the workshop) in place of In focus (2026-11-30) | — | Done |
 
 ## Phase 1 · Header and categories
 
@@ -152,6 +153,24 @@ about 14 screens to reach the footer. Now:
 - **Journal** is shorter: the latest story large, the next two as lines.
 - Each new section has its own switch in Admin → Settings → Home page → Sections (In focus took
   the old Shop by category switch's place).
+
+## Phase 13 · Hero banners and the workshop
+
+- **Hero slideshow:** Admin → Settings → Home page → Hero → **More banners**: up to five banners
+  after the campaign photograph, each with its own wide photograph, an optional phone photograph,
+  line, title, subtitle and button. With two or more in all, the hero fades from one to the next
+  every six seconds; it pauses while pointed at or focused, while the tab is hidden and for
+  reduced motion, and has a pause button, arrows, position lines and swipe. With none, the hero
+  is the single campaign photograph as before.
+- **Made by us** replaces **In focus** (the owner wanted nothing to buy there): "Designed by us.
+  Made by us." and three steps from the owner's workshop, Knitted / Sewn / Finished by hand, with
+  two short silent clips (play only on screen, pause button, none for reduced motion) and one
+  photograph. Its switch took In focus's place.
+- Workshop media, chosen from the owner's 9 photographs and 10 videos (3 were duplicates):
+  `public/videos/workshop/knitting.mp4` (a jacquard knitting on machine 3, 5 s, 1.8 MB),
+  `public/videos/workshop/sewing.mp4` (a zip and label sewn onto a navy quarter-zip, 8 s, 1 MB),
+  their first frames as posters, and `public/images/workshop/finishing.jpg` (hand finishing a pink
+  knit). Left out: dim or cluttered rooms, the low-resolution Snapchat clips, shaky phone footage.
 
 ## Before going live
 
