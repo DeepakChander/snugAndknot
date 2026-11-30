@@ -462,3 +462,18 @@ body {
     animation: sk-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
+
+/* Home hero slideshow: the current banner's line fills while it is shown (see HeroCarousel). */
+@keyframes sk-hero-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.sk-hero-progress {
+  animation-name: sk-hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}

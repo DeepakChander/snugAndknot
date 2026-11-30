@@ -389,8 +389,8 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** One piece set large under the promises line (In focus). */
-  spotlight: boolean
+  /** The workshop the pieces are made in (Made by us), under the promises line. */
+  workshop: boolean
   newIn: boolean
   collections: boolean
   reviews: boolean
@@ -414,10 +414,26 @@ export interface HomeFeature {
   ctaLabel: string
 }
 
+/** One more banner in the home hero's slideshow, after the campaign photograph. */
+export interface HeroSlide {
+  /** Wide photograph (about 16:9). */
+  image: string
+  /** Optional portrait photograph for phones (about 4:5); empty: the wide one, cropped. */
+  mobileImage: string
+  eyebrow: string
+  /** `*words*` are set in the italic serif. */
+  title: string
+  subtitle: string
+  ctaLabel: string
+  ctaHref: string
+}
+
 export interface HomepageSettings {
   sections: HomeSections
   /** A wide campaign photograph across the whole hero (the department panels sit on it). Empty: the panels. */
   heroImage: string
+  /** More banners after the campaign photograph: with two or more in all, the hero is a slideshow. */
+  heroSlides?: HeroSlide[]
   feature: HomeFeature
   /** Side-by-side photograph panels at the top of the home page (a panel with no label is hidden). */
   heroPanels: HeroPanel[]

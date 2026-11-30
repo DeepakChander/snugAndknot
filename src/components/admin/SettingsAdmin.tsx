@@ -8,7 +8,7 @@ import { ImageField } from './ImagePicker'
 import { cn } from '@/lib/format'
 import { currencySymbol } from '@/lib/currency'
 import { converter, type Rounding } from '@/lib/currency-convert'
-import type { CurrencySettings, SettingsKey, SiteSettings } from '@/types/commerce'
+import type { CurrencySettings, HeroSlide, SettingsKey, SiteSettings } from '@/types/commerce'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -311,6 +311,71 @@ function ChangeMainCurrency({ commerce, dirty }: { commerce: SiteSettings['comme
   )
 }
 
+/**
+ * More banners for the home hero, after the campaign photograph: with two or more in all, the hero
+ * fades from one to the next every six seconds (visitors can pause it). Up to five, in this order.
+ */
+function HeroBanners({ value, err, onChange }: { value: HeroSlide[]; err: Record<string, string>; onChange: (v: HeroSlide[]) => void }) {
+  const MAX = 5
+  const update = (i: number, patch: Partial<HeroSlide>) => onChange(value.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const move = (i: number, by: -1 | 1) => {
+    const j = i + by
+    if (j < 0 || j >= value.length) return
+    const next = [...value]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+  }
+  const e = (i: number, k: keyof HeroSlide) => err[`heroSlides.${i}.${k}`]
+  return (
+    <div className="space-y-3 rounded-xl border border-ink/10 p-4">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone">More banners</p>
+        <p className="mt-1 text-sm text-ink/70">
+          Optional. Each one becomes another slide after the campaign photograph; with two or more in all, the hero changes every six seconds, pauses when a visitor points at it, and has a pause button. Up to {MAX}.
+        </p>
+      </div>
+      {value.map((b, i) => (
+        <div key={i} className="grid gap-4 rounded-xl bg-ink/[0.02] p-4 xl:grid-cols-[1fr_22rem]">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone">Banner {i + 2}</p>
+              <div className="flex gap-1">
+                <Btn size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move banner ${i + 2} up`}>
+                  ↑
+                </Btn>
+                <Btn size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={`Move banner ${i + 2} down`}>
+                  ↓
+                </Btn>
+                <Btn size="sm" variant="ghost" className="text-error" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                  Remove
+                </Btn>
+              </div>
+            </div>
+            <Input label="Eyebrow" value={b.eyebrow} error={e(i, 'eyebrow')} onChange={(ev) => update(i, { eyebrow: ev.target.value })} hint="The small spaced line above the title." />
+            <Input label="Title" value={b.title} error={e(i, 'title')} onChange={(ev) => update(i, { title: ev.target.value })} hint="Put *asterisks* around words to set them in italics." />
+            <Textarea label="Subtitle" rows={2} value={b.subtitle} error={e(i, 'subtitle')} onChange={(ev) => update(i, { subtitle: ev.target.value })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Button label" value={b.ctaLabel} error={e(i, 'ctaLabel')} onChange={(ev) => update(i, { ctaLabel: ev.target.value })} placeholder="Shop the edit" hint="Leave empty for no button." />
+              <Input label="Button link" value={b.ctaHref} error={e(i, 'ctaHref')} onChange={(ev) => update(i, { ctaHref: ev.target.value })} placeholder="/shop/men/knitwear" />
+            </div>
+          </div>
+          <div className="space-y-4">
+            <ImageField label="Photograph (wide)" aspect="aspect-[16/9]" value={b.image} onChange={(v) => update(i, { image: v })} />
+            {e(i, 'image') ? <p className="text-xs text-error">{e(i, 'image')}</p> : null}
+            <ImageField label="Phone photograph (optional)" value={b.mobileImage} onChange={(v) => update(i, { mobileImage: v })} />
+            <p className="text-xs text-stone">Wide: about 16:9, at least 2400 px wide, calm space at the lower left for the words. Phone: portrait, about 4:5; without one the wide photograph is cropped.</p>
+          </div>
+        </div>
+      ))}
+      {value.length < MAX ? (
+        <Btn size="sm" variant="outline" onClick={() => onChange([...value, { image: '', mobileImage: '', eyebrow: '', title: '', subtitle: '', ctaLabel: '', ctaHref: '' }])}>
+          Add a banner
+        </Btn>
+      ) : null}
+    </div>
+  )
+}
+
 function CommerceForm({ initial, payments }: { initial: SiteSettings['commerce']; payments: RazorpayConnection }) {
   const s = useSection('commerce', initial)
   const d = s.draft
@@ -564,6 +629,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             </div>
             <ImageField label="Campaign photograph" aspect="aspect-[16/9]" value={d.heroImage ?? ''} onChange={(v) => set({ heroImage: v })} />
           </div>
+          <HeroBanners value={d.heroSlides ?? []} err={s.err} onChange={(heroSlides) => set({ heroSlides })} />
           <div className="space-y-4">
             {(d.heroPanels ?? []).map((p, i) => {
               const setPanel = (patch: Partial<typeof p>) => set({ heroPanels: (d.heroPanels ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) })
@@ -613,7 +679,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['spotlight', 'In focus', 'One piece set large under the promises line: the first featured piece in stock, with sizes to add to the bag.'],
+                ['workshop', 'Made by us', 'Your workshop in three steps (knitted, sewn, finished by hand), with the workshop clips and photograph, under the promises line.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],

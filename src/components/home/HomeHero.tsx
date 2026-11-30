@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { accent, plain } from '@/lib/accent'
 import { cn } from '@/lib/format'
 import { ButtonLink } from '@/components/kit/Button'
-import type { HomepageSettings } from '@/types/commerce'
+import HeroCarousel, { type HeroSlideView } from './HeroCarousel'
+import type { HeroSlide, HomepageSettings } from '@/types/commerce'
 
 export interface HeroPanelView {
   label: string
@@ -14,16 +15,18 @@ export interface HeroPanelView {
 /**
  * Home hero, in one of two layouts (Admin → Settings → Home page → Hero):
  *
- * - With a wide campaign photograph: it fills the first screen, with the line, the serif title and
- *   the buttons over its lower left, and the department photographs as a row of tiles under it.
- * - Without one: the departments side by side in full-height photographs, each named large in the
+ * - With a wide campaign photograph (and/or more banners): it fills the first screen, with the line,
+ *   the serif title and the buttons over its lower left, and the department photographs as a row of
+ *   tiles under it. Two or more banners in all fade from one to the next (see HeroCarousel).
+ * - Without any: the departments side by side in full-height photographs, each named large in the
  *   serif, and the line, title and buttons in a band underneath so nothing covers the clothes.
  *
- * Still photographs; the only motion is the copy rising in and a slight zoom on hover.
+ * The only motion is the copy rising in, a slight zoom on hover and the slideshow's fade.
  */
 export default function HomeHero({ home, storeName, panels }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[] }) {
   const label = `${storeName}: ${plain(home.heroTitle)}`
-  if (home.heroImage) return <CampaignHero home={home} label={label} panels={panels} />
+  const extra = (home.heroSlides ?? []).filter((s) => s.image)
+  if (home.heroImage || extra.length) return <CampaignHero home={home} label={label} panels={panels} extra={extra} />
 
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
@@ -94,39 +97,72 @@ function Buttons({ home, light }: { home: HomepageSettings; light?: boolean }) {
   )
 }
 
+/** The copy over one banner: line, title, subtitle and buttons (the first banner's title is the page's h1). */
+function SlideCopy({ eyebrow, title, subtitle, heading, children }: { eyebrow: string; title: string; subtitle: string; heading: 'h1' | 'h2'; children?: React.ReactNode }) {
+  const H = heading
+  return (
+    <>
+      <div className="sk-rise max-w-2xl text-white">
+        {eyebrow ? <p className="text-eyebrow text-white/85">{eyebrow}</p> : null}
+        {title ? <H className="mt-3 font-serif text-[clamp(2.8rem,6.4vw,6rem)] leading-[0.95]">{accent(title)}</H> : null}
+        {subtitle ? <p className="mt-4 text-[0.8rem] uppercase tracking-[0.2em] text-white/85">{subtitle}</p> : null}
+      </div>
+      {children ? <div className="sk-rise mt-7 flex flex-wrap items-center gap-x-8 gap-y-4 text-white [animation-delay:150ms]">{children}</div> : null}
+    </>
+  )
+}
+
 /**
- * The first screen as one campaign photograph with the copy over its lower left, and the departments
- * that have a photograph as a row of tiles right under it. A department without a photograph is a
- * text link over the campaign instead.
+ * The first screen as the campaign photograph (and any more banners, as a slideshow) with the copy
+ * over its lower left, and the departments that have a photograph as a row of tiles right under it.
+ * A department without a photograph is a text link over the campaign instead.
  */
-function CampaignHero({ home, label, panels }: { home: HomepageSettings; label: string; panels: HeroPanelView[] }) {
+function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[] }) {
   const tiles = panels.filter((p) => p.image)
   const links = panels.filter((p) => !p.image)
+  const slides: HeroSlideView[] = []
+  if (home.heroImage) {
+    slides.push({
+      image: home.heroImage,
+      mobileImage: '',
+      // People sit in the right half of a campaign photograph (see the hint in the admin), so a phone keeps them in view.
+      position: 'object-[74%_30%] md:object-[50%_30%]',
+      copy: (
+        <SlideCopy eyebrow={home.heroEyebrow} title={home.heroTitle} subtitle={home.heroSubtitle} heading="h1">
+          <Buttons home={home} light />
+          {links.length ? (
+            <nav aria-label="Departments" className="flex gap-6">
+              {links.map((p) => (
+                <Link key={p.href} href={p.href} className="border-b border-white/70 pb-1 text-[0.74rem] font-medium uppercase tracking-[0.16em] hover:border-white">
+                  {p.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+        </SlideCopy>
+      ),
+    })
+  }
+  for (const s of extra) {
+    slides.push({
+      image: s.image,
+      mobileImage: s.mobileImage,
+      position: 'object-center',
+      copy: (
+        <SlideCopy eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} heading={slides.length ? 'h2' : 'h1'}>
+          {s.ctaLabel && s.ctaHref ? (
+            <ButtonLink href={s.ctaHref} variant="light" arrow>
+              {s.ctaLabel}
+            </ButtonLink>
+          ) : null}
+        </SlideCopy>
+      ),
+    })
+  }
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))]">
-      <div className="relative h-[min(150vw,80svh)] overflow-hidden bg-parchment text-white md:h-[calc(100svh-var(--nav-h)-var(--announce-h,0px))] md:min-h-[560px]">
-        {/* People sit in the right half of a campaign photograph (see the hint in the admin), so a phone keeps them in view. */}
-        <Image src={home.heroImage} alt="" fill priority sizes="100vw" className="object-cover object-[74%_30%] md:object-[50%_30%]" unoptimized={home.heroImage.startsWith('/api/media/')} />
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent md:bg-gradient-to-tr md:from-black/45 md:via-transparent" />
-        <div className="container-wide absolute inset-x-0 bottom-0 pb-8 md:pb-14">
-          <div className="sk-rise max-w-2xl">
-            {home.heroEyebrow ? <p className="text-eyebrow text-white/85">{home.heroEyebrow}</p> : null}
-            <h1 className="mt-3 font-serif text-[clamp(2.8rem,6.4vw,6rem)] leading-[0.95]">{accent(home.heroTitle)}</h1>
-            {home.heroSubtitle ? <p className="mt-4 text-[0.8rem] uppercase tracking-[0.2em] text-white/85">{home.heroSubtitle}</p> : null}
-          </div>
-          <div className="sk-rise mt-7 flex flex-wrap items-center gap-x-8 gap-y-4 [animation-delay:150ms]">
-            <Buttons home={home} light />
-            {links.length ? (
-              <nav aria-label="Departments" className="flex gap-6">
-                {links.map((p) => (
-                  <Link key={p.href} href={p.href} className="border-b border-white/70 pb-1 text-[0.74rem] font-medium uppercase tracking-[0.16em] hover:border-white">
-                    {p.label}
-                  </Link>
-                ))}
-              </nav>
-            ) : null}
-          </div>
-        </div>
+      <div className="relative h-[min(150vw,80svh)] overflow-hidden bg-parchment md:h-[calc(100svh-var(--nav-h)-var(--announce-h,0px))] md:min-h-[560px]">
+        <HeroCarousel slides={slides} label={label} />
       </div>
       {tiles.length ? (
         <div className="pt-[3px]">

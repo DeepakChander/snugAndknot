@@ -52,8 +52,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     moderation: 'manual',
   },
   homepage: {
-    sections: { spotlight: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
+    sections: { workshop: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
     heroImage: '/images/hero/campaign.webp',
+    heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
     heroPanels: [
       { label: 'Women', href: '/shop/women', image: '/images/hero/women.webp' },
