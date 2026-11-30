@@ -72,6 +72,11 @@ export default function Confirmation({ orderNumber }: { orderNumber: string }) {
               <>Your order is in. We will prepare it carefully and it will be sent to {a.city}. You will pay {money(order.total)} on delivery.</>
             )}
           </motion.p>
+          {confirming ? null : (
+            <p className="mt-4 max-w-xl text-sm text-stone">
+              A confirmation is on its way to <span className="font-medium text-ink">{order.email}</span>, and we will email you again when it ships.
+            </p>
+          )}
           {order.pointsEarned > 0 ? (
             <p className="mt-4 inline-flex bg-bone px-4 py-2 text-sm text-ink">
               {order.pointsGranted ? `+${order.pointsEarned} loyalty points added to your account` : `You will earn ${order.pointsEarned} loyalty points when it is delivered`}
@@ -88,7 +93,7 @@ export default function Confirmation({ orderNumber }: { orderNumber: string }) {
               {[
                 ['Confirmed', 'We review your order and confirm it with you.'],
                 ['Shipped', 'Your parcel is on its way, with a tracking number.'],
-                ['Delivered', order.paymentMethod === 'cod' ? 'Pay the courier on arrival. Returns open for the next weeks.' : 'Returns open for the next weeks.'],
+                ['Delivered', order.paymentMethod === 'cod' ? `Pay the courier ${money(order.total)} in cash on arrival. Returns open for the next weeks.` : 'Returns open for the next weeks.'],
               ].map(([t, d], i) => (
                 <li key={t} className="border border-ink/10 p-6">
                   <span className="font-mono text-sm text-stone">{String(i + 1).padStart(2, '0')}</span>

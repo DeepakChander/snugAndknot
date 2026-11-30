@@ -5,7 +5,7 @@ import { currentUser } from '@/server/auth'
 import { clientIp, HttpError, ok, parseBody, requireUser, route } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { orderSchema } from '@/server/validation'
-import { inventoryAfterOrder, orderPlaced } from '@/server/notify-events'
+import { inventoryAfterOrder, orderConfirmationToCustomer, orderPlaced } from '@/server/notify-events'
 import { onlinePaymentsAvailable, startOnlinePayment, sweepUnpaidOrders } from '@/server/payments'
 import { after } from 'next/server'
 import { findCurrency } from '@/lib/currency'
@@ -72,6 +72,7 @@ export const POST = route(async (req) => {
     return ok({ order, payment }, { status: 201 })
   }
   await orderPlaced(order)
+  await orderConfirmationToCustomer(order)
   await inventoryAfterOrder(order)
   return ok({ order }, { status: 201 })
 })

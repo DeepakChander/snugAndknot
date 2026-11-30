@@ -20,6 +20,10 @@ interface AuthStore {
   fetchSession: () => Promise<void>
   login: (email: string, password: string) => Promise<boolean>
   signup: (name: string, email: string, password: string) => Promise<boolean>
+  /** Emails a sign-in code. `devCode` only comes back from a development server without mail. */
+  requestCode: (email: string) => Promise<{ isNew: boolean; minutes: number; devCode?: string } | null>
+  /** Checks the code and signs in (making the account when it is new). `created`: a new account. */
+  verifyCode: (email: string, code: string, name?: string) => Promise<{ created: boolean } | null>
   logout: () => Promise<void>
   setUser: (user: PublicUser | null) => void
   openAuthModal: (mode?: 'login' | 'signup', afterAuth?: () => void) => void
@@ -76,6 +80,30 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     } catch (err) {
       set({ error: err instanceof ApiError ? err.message : 'Could not create your account.', fieldErrors: err instanceof ApiError ? err.fields ?? {} : {} })
       return false
+    }
+  },
+
+  requestCode: async (email) => {
+    set({ error: null, fieldErrors: {} })
+    try {
+      return await api<{ isNew: boolean; minutes: number; devCode?: string }>('/api/auth/otp/request', { body: { email } })
+    } catch (err) {
+      set({ error: err instanceof ApiError ? err.message : 'Could not send a code.', fieldErrors: err instanceof ApiError ? err.fields ?? {} : {} })
+      return null
+    }
+  },
+
+  verifyCode: async (email, code, name) => {
+    set({ error: null, fieldErrors: {} })
+    try {
+      const { user, created } = await api<{ user: PublicUser; created: boolean }>('/api/auth/otp/verify', { body: { email, code, ...(name?.trim() ? { name: name.trim() } : {}) } })
+      const after = get().afterAuth
+      set({ user, isAuthenticated: true, isAuthModalOpen: false, afterAuth: null, status: 'ready' })
+      after?.()
+      return { created }
+    } catch (err) {
+      set({ error: err instanceof ApiError ? err.message : 'Could not check the code.', fieldErrors: err instanceof ApiError ? err.fields ?? {} : {} })
+      return null
     }
   },
 

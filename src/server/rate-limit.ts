@@ -15,6 +15,10 @@ export const LIMITS = {
   // One account from everywhere: a ceiling on distributed guessing, far above anything a person does.
   loginEmail: { limit: 100, windowMs: 15 * 60_000, message: 'Too many sign-in attempts. Please wait 15 minutes and try again.' },
   signup: { limit: 10, windowMs: 60 * 60_000, message: 'Too many sign-ups from this connection. Please try again later.' },
+  // Sign-in codes by email: a few per address (each one is an email someone receives), more per connection.
+  otpSendEmail: { limit: 5, windowMs: 15 * 60_000, message: 'Too many codes for this email. Please wait 15 minutes, or sign in with your password.' },
+  otpSendIp: { limit: 20, windowMs: 15 * 60_000, message: 'Too many codes requested. Please wait 15 minutes and try again.' },
+  otpVerify: { limit: 10, windowMs: 15 * 60_000, message: 'Too many attempts. Please wait 15 minutes and ask for a new code.' },
   passwordChange: { limit: 8, windowMs: 15 * 60_000, message: 'Too many attempts. Please wait a few minutes.' },
   order: { limit: 10, windowMs: 60 * 60_000, message: 'Too many orders from this connection. Please try again later.' },
   orderDay: { limit: 20, windowMs: 24 * 3600_000, message: 'Too many orders from this connection today. Please contact us.' },

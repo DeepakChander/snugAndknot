@@ -22,7 +22,7 @@ import {
   type RazorpayConfig,
   type RazorpayPayment,
 } from '@/server/razorpay'
-import { checkoutAbandoned, inventoryAfterOrder, latePayment, orderPlaced, paymentMismatch } from '@/server/notify-events'
+import { checkoutAbandoned, inventoryAfterOrder, latePayment, orderConfirmationToCustomer, orderPlaced, paymentMismatch } from '@/server/notify-events'
 import type { Order, StoreSettings } from '@/types/commerce'
 
 /**
@@ -138,6 +138,7 @@ export async function announce(s: Settlement): Promise<void> {
   if (s.kind !== 'paid') return
   if (s.outcome === 'confirmed' || s.outcome === 'reinstated') {
     await orderPlaced(s.order)
+    await orderConfirmationToCustomer(s.order)
     await inventoryAfterOrder(s.order)
   }
   if (s.outcome === 'reinstated') {

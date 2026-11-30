@@ -57,6 +57,27 @@ Set these in Vercel → Project → Settings → Environment Variables. Never co
 
 The site never asks visitors to sign in with Google, so it needs no callback URL of its own. If emails start failing with `invalid_grant`, the refresh token was revoked or expired: repeat step 4.
 
+### Emails to customers, sign-in codes and cash on delivery
+
+With Gmail or SMTP set up (above), customers get their own emails as well as the store inbox: the
+**order confirmation** (a cash-on-delivery order as soon as it is placed, an online one once the
+payment is confirmed), then **shipped** (with the tracking number), **delivered** and **cancelled**
+when the order changes in Admin → Orders. They go through the same queue as the store notices and
+show in Admin → Emails. Replies go to the store email.
+
+**Sign in by code:** the sign-in window asks for an email, then a six-digit code sent to it (a new
+address gets its account at that step, with the 100 welcome points). Codes last 10 minutes, work
+once, die after 5 wrong tries, and only a keyed hash is stored. Admin accounts always use their
+password. With no mail set up, the code option is hidden in production; a development server shows
+the code on screen instead.
+
+**Cash on delivery** is on next to online payment (Admin → Settings → Checkout & shipping can turn it
+off). It needs a mobile number for the courier, and one email can hold only a few pieces in
+unconfirmed cash orders at a time.
+
+SMS or WhatsApp messages are not sent: that needs an SMS/WhatsApp provider account (and, in India,
+DLT registration of the message templates).
+
 ## Selling in more than one currency
 
 The store has a **base currency** (USD by default): every price, shipping rate and threshold in **Admin → Settings → Commerce** is in it. Under **More currencies** you can add up to three more, for example INR. Each currency has its own shipping rates, free-shipping threshold, loyalty points rate, and the countries whose shoppers see it first (e.g. `IN`).

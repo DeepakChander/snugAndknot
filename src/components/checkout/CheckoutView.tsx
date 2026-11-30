@@ -119,6 +119,9 @@ export default function CheckoutView() {
     ] as const) {
       if (!form[k].trim()) e[k] = `${label} is required`
     }
+    // Cash on delivery needs a number the courier can call (the server checks the same).
+    const digits = (form.phone ?? '').replace(/\D/g, '').length
+    if (method === 'cod' && (digits < 8 || digits > 15)) e.phone = 'Add a mobile number: the courier needs it for cash on delivery'
     return e
   }
 
@@ -283,7 +286,19 @@ export default function CheckoutView() {
                     </option>
                   ))}
                 </Select>
-                <Field id="co-phone" label="Phone (for the courier)" type="tel" autoComplete="tel" className="sm:col-span-2" value={form.phone ?? ''} onChange={set('phone')} error={errors.phone} />
+                <Field
+                  id="co-phone"
+                  label={method === 'cod' ? 'Mobile number (for the courier)' : 'Phone (for the courier)'}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required={method === 'cod'}
+                  className="sm:col-span-2"
+                  value={form.phone ?? ''}
+                  onChange={set('phone')}
+                  error={errors.phone}
+                  hint={method === 'cod' ? 'Needed for cash on delivery, with the country code if you are outside India.' : undefined}
+                />
               </div>
             </Step>
 
@@ -314,7 +329,7 @@ export default function CheckoutView() {
                   {(
                     [
                       { id: 'razorpay', title: 'Pay online', note: 'Card and other methods through Razorpay. Your card details go straight to Razorpay; we never see them.', show: true },
-                      { id: 'cod', title: 'Pay on delivery', note: 'Pay in cash when your parcel arrives, at no extra charge.', show: commerce.codEnabled },
+                      { id: 'cod', title: 'Cash on delivery', note: 'Pay in cash when your order arrives, at no extra charge. We email your confirmation straight away.', show: commerce.codEnabled },
                     ] as const
                   )
                     .filter((m) => m.show)
@@ -334,8 +349,8 @@ export default function CheckoutView() {
                   <label className="flex items-center gap-4 border border-ink bg-ink/[0.03] p-5">
                     <input type="radio" name="payment" checked readOnly className="h-4 w-4 accent-[#5b0e14]" />
                     <span className="flex-1">
-                      <span className="block">Pay on delivery</span>
-                      <span className="text-xs text-stone">Pay the courier when your parcel arrives. No card details needed online.</span>
+                      <span className="block">Cash on delivery</span>
+                      <span className="text-xs text-stone">Pay the courier in cash when your order arrives. No card details needed online.</span>
                     </span>
                   </label>
                   <div className="flex items-center gap-4 border border-dashed border-ink/15 p-5 text-stone">

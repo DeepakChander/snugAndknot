@@ -7,7 +7,10 @@ import { baseCurrency, currencies, currencyForCountry, findCurrency, productPric
 import type { Category, Collection, CurrencyPrice, PriceBook, Product, SiteSettings } from '@/types/commerce'
 
 /** Settings the storefront may see (everything admin-editable is public by design). */
-export type PublicSettings = Pick<SiteSettings, 'store' | 'commerce' | 'announcement' | 'homepage' | 'reviews'>
+export type PublicSettings = Pick<SiteSettings, 'store' | 'commerce' | 'announcement' | 'homepage' | 'reviews'> & {
+  /** Whether "email me a code" sign-in can be offered (mail is set up, or a development server). */
+  signInCodes?: boolean
+}
 
 export interface NavData {
   collections: Pick<Collection, 'handle' | 'title' | 'subtitle' | 'image'>[]

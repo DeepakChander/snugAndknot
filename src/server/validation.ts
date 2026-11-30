@@ -100,6 +100,17 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(200),
 })
 
+/** Sign in by email code: ask for a code, then send it back (with a name when the account is new). */
+export const otpRequestSchema = z.object({ email: emailSchema })
+export const otpVerifySchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code from the email'),
+  name: trimmed(80).optional(),
+})
+
 export const profileSchema = z.object({
   name: required(80, 'Name'),
   phone: trimmed(40).nullable().optional(),
@@ -159,6 +170,12 @@ export const orderSchema = z.object({
   paymentMethod: z.enum(['cod', 'razorpay']),
   /** The currency the shopper saw. It must be one the shop sells in, or the order is refused. */
   currency: currencyCode.optional(),
+}).superRefine((o, ctx) => {
+  // Cash on delivery needs a number the courier can call (8 to 15 digits, with or without the country code).
+  const digits = (o.address.phone ?? '').replace(/\D/g, '').length
+  if (o.paymentMethod === 'cod' && (digits < 8 || digits > 15)) {
+    ctx.addIssue({ code: 'custom', path: ['address', 'phone'], message: 'Add a mobile number: the courier needs it for cash on delivery' })
+  }
 })
 
 /** What Razorpay Checkout hands the browser after a successful payment. */
