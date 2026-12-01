@@ -1,110 +1,176 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
 import PageHero from './PageHero'
-import Reveal, { RevealGroup, RevealItem } from '@/components/motion/Reveal'
+import PolicyLayout, { PolicyCallout, PolicyFact, PolicyPart, PolicySection, type PolicyNavItem } from './PolicyLayout'
+import Reveal from '@/components/motion/Reveal'
 import { ButtonLink } from '@/components/kit/Button'
-import { AccordionItem } from '@/components/kit/Accordion'
 import SizeGuideTable from '@/components/product/SizeGuideTable'
-import { useMoney, useSettings, useCurrency } from '@/components/providers/SettingsProvider'
-import { PackageIcon, ReturnIcon, TruckIcon } from '@/components/kit/icons'
-import { deliveryText, paymentText, refundText, returnShippingText } from '@/lib/policy'
+import { useSettings } from '@/components/providers/SettingsProvider'
 
+const SHIPPING_NAV: PolicyNavItem[] = [
+  { id: 'shipping', label: 'Shipping & Delivery' },
+  { id: 'processing', label: 'Order Processing' },
+  { id: 'india', label: 'Shipping in India' },
+  { id: 'international', label: 'International Shipping' },
+  { id: 'customs', label: 'Customs & Duties' },
+  { id: 'tracking', label: 'Tracking & Delivery Issues' },
+  { id: 'returns', label: 'Returns & Refunds' },
+  { id: 'eligibility', label: 'Return Eligibility' },
+  { id: 'request', label: 'How to Request a Return' },
+  { id: 'damaged', label: 'Damaged or Incorrect Items' },
+  { id: 'refunds', label: 'Refunds & Exchanges' },
+  { id: 'cancellations', label: 'Order Cancellations' },
+  { id: 'contact', label: 'Contact' },
+]
+
+const RETURN_STEPS: [string, string][] = [
+  ['01 — Get in touch.', 'Email our support team with your order number and the reason for your request.'],
+  ['02 — Share details.', 'Include clear photographs or a short video if the item is damaged, defective or incorrect. Please retain the product and its packaging until we respond.'],
+  ['03 — Review and instructions.', 'Our team will review the request and, if approved, share the applicable return instructions.'],
+  ['04 — Inspection.', 'Once the item is received, it may be inspected to confirm its condition and eligibility.'],
+  ['05 — Resolution.', 'Following approval, we will confirm the applicable refund, replacement or other resolution.'],
+]
+
+/**
+ * Shipping & returns, in the owner's words (the policy they supplied in December 2026), word for
+ * word. The support address is the store's email from Admin → Settings.
+ */
 export function ShippingView() {
-  const { commerce, store } = useSettings()
-  const money = useMoney()
-  const { currency: cur } = useCurrency()
-  const steps = [
-    { title: 'Order placed', body: 'You receive an order number straight away. Keep it to track your parcel.' },
-    { title: 'Checked and packed', body: 'Each piece is checked, folded and packed with care.' },
-    { title: 'On its way', body: 'A tracking number appears in your account (or on Track an order) once it ships.' },
-    {
-      title: 'Delivered',
-      body: commerce.deliveryEstimate?.trim() ? `Usually ${commerce.deliveryEstimate.trim()} after you order. Your return window opens.` : 'Your return window opens.',
-    },
-  ]
-  const delivery = deliveryText(commerce)
-  const payment = paymentText(commerce)
+  const { store } = useSettings()
   return (
-    <>
-      <PageHero eyebrow="Customer care" title="Shipping & *returns*" intro={[delivery, 'How your order reaches you, and how to send a piece back if it is not quite right.'].filter(Boolean).join(' ')} image="/images/blog/wardrobe-essentials.png" />
-      <section className="bg-ivory pb-24 text-ink" aria-label="Shipping rates">
-        <div className="container-wide">
-          <RevealGroup className="grid gap-4 md:grid-cols-3">
-            <RevealItem className="border border-ink/10 p-8">
-              <TruckIcon size={26} className="text-ink" />
-              <p className="mt-8 text-eyebrow text-stone">Standard</p>
-              <p data-money className="mt-2 text-[2rem] font-medium leading-none">{money(cur.standardShippingRate)}</p>
-              {cur.freeShippingThreshold > 0 ? <p data-money className="mt-3 text-sm text-stone">Free on orders over {money(cur.freeShippingThreshold)} (after discounts).</p> : null}
-            </RevealItem>
-            <RevealItem className="border border-ink/10 p-8">
-              <PackageIcon size={26} className="text-ink" />
-              <p className="mt-8 text-eyebrow text-stone">Express</p>
-              <p data-money className="mt-2 text-[2rem] font-medium leading-none">{money(cur.expressShippingRate)}</p>
-              <p className="mt-3 text-sm text-stone">Priority dispatch, chosen at checkout.</p>
-            </RevealItem>
-            <RevealItem className="border border-ink/10 p-8">
-              <ReturnIcon size={26} className="text-ink" />
-              <p className="mt-8 text-eyebrow text-stone">Returns</p>
-              <p className="mt-2 text-[2rem] font-medium leading-none">{commerce.returnWindowDays} days</p>
-              <p className="mt-3 text-sm text-stone">From delivery, for unworn pieces in their original condition. Refunds within {commerce.refundDays || 7} working days.</p>
-            </RevealItem>
-          </RevealGroup>
+    <PolicyLayout
+      eyebrow="Customer Care · India & International"
+      title="Shipping & *Returns*"
+      intro="From our hands to your wardrobe. Find the information you need about order processing, delivery, returns and refunds."
+      nav={SHIPPING_NAV}
+    >
+      <PolicyPart id="shipping" label="01 / Shipping & Delivery" title="Made with care. Delivered with care.">
+        <p>At Snug &amp; Knot, we want your experience to feel considered at every step. We aim to make delivery straightforward for customers in India and in the international destinations we serve.</p>
+      </PolicyPart>
 
-          <div className="mt-24">
-            <h2 className="text-headline">From our hands to yours</h2>
-            <ol className="relative mt-12 grid gap-8 md:grid-cols-4">
-              <span className="absolute left-0 right-0 top-[18px] hidden h-px bg-ink/10 md:block" aria-hidden />
-              {steps.map((s, i) => (
-                <li key={s.title} className="relative list-none">
-                  <Reveal delay={i * 0.08}>
-                    <span className="relative z-[1] flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-xs text-ivory">{String(i + 1).padStart(2, '0')}</span>
-                    <p className="mt-6 text-[1.25rem] font-medium">{s.title}</p>
-                    <p className="mt-2 text-sm text-stone">{s.body}</p>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          </div>
+      <PolicySection id="processing" number="01.01 — Order Processing" title="Preparing your order">
+        <p>
+          Orders are generally processed within <strong>1–3 business days</strong>, excluding Sundays and public holidays. During sale periods, holidays or periods of unusually high order volume, processing may take longer.
+        </p>
+        <p>Once your order has been dispatched, we will share a shipping confirmation and tracking details using the contact information provided at checkout.</p>
+      </PolicySection>
 
-          <div className="mt-24 grid gap-12 lg:grid-cols-2">
-            <div>
-              <h2 className="text-headline">Returning a piece</h2>
-              <p className="mt-5 max-w-md text-stone">Pieces must be unworn, unwashed and in their original condition, with any tags still attached, and the return started within {commerce.returnWindowDays} days of delivery.</p>
-              <p className="mt-3 max-w-md text-stone">{returnShippingText(commerce)}</p>
-              {payment ? <p className="mt-3 max-w-md text-stone">{payment}</p> : null}
-              <ButtonLink href="/account/orders" className="mt-8" arrow>
-                Start a return
-              </ButtonLink>
-            </div>
-            <div>
-              <AccordionItem title="How do I start a return?" defaultOpen>
-                <p>Sign in, open the order and choose Start a return. Select the pieces and tell us why. We will reply with the next steps. Ordered as a guest? Email {store.email} with your order number.</p>
-              </AccordionItem>
-              <AccordionItem title="When is my refund issued?">
-                <p>{refundText(commerce)}</p>
-              </AccordionItem>
-              <AccordionItem title="Who pays for return shipping?">
-                <p>{returnShippingText(commerce)}</p>
-              </AccordionItem>
-              <AccordionItem title="Can I exchange for another size?">
-                <p>Request a return for the original size and place a new order for the size you need — that way you are not waiting for the return to arrive.</p>
-              </AccordionItem>
-              <AccordionItem title="What if something arrives damaged?">
-                <p>
-                  Choose &ldquo;Arrived damaged or faulty&rdquo; when you start the return, or{' '}
-                  <Link href="/contact" className="underline">
-                    write to us
-                  </Link>{' '}
-                  with a photo — we will make it right.
-                </p>
-              </AccordionItem>
-            </div>
-          </div>
+      <PolicySection id="india" number="01.02 — Domestic Delivery" title="Shipping within India">
+        <div className="grid gap-3 py-2 sm:grid-cols-2">
+          <PolicyFact label="Estimated delivery" value="3–7 business days" note="After dispatch" />
+          <PolicyFact label="Service area" value="India" note="Serviceable pin codes" />
+        </div>
+        <p>Delivery timelines are estimates and may vary by destination, courier availability, weather conditions and other logistical factors. Any applicable shipping charges will be displayed at checkout before payment.</p>
+      </PolicySection>
+
+      <PolicySection id="international" number="01.03 — International Delivery" title="Across borders">
+        <div className="grid gap-3 py-2 sm:grid-cols-2">
+          <PolicyFact label="Estimated delivery" value="7–15 business days" note="After dispatch" />
+          <PolicyFact label="Destinations" value="Selected countries" note="Subject to checkout availability" />
+        </div>
+        <p>
+          International delivery is available to supported destinations. Delivery times may vary due to customs clearance, local courier operations, import procedures and destination-specific conditions. International shipping charges, where
+          supported, will be shown at checkout.
+        </p>
+      </PolicySection>
+
+      <PolicySection id="customs" number="01.04 — Customs & Import Charges" title="Taxes, duties and local requirements">
+        <p>
+          International orders may be subject to customs duties, import taxes, VAT or other charges imposed by the destination country. Unless the checkout explicitly states that these charges are included, they are the customer&rsquo;s
+          responsibility.
+        </p>
+        <p>Customers are responsible for checking applicable import rules before placing an order. Customs inspections or clearance procedures may extend delivery times.</p>
+      </PolicySection>
+
+      <PolicySection id="tracking" number="01.05 — Tracking & Delivery Support" title="Stay informed">
+        <p>
+          Tracking details will be shared after dispatch. Please allow time for the courier&rsquo;s tracking system to register the shipment. If tracking has not updated or your parcel has not arrived within the estimated delivery
+          window, contact us and we will help follow up with the shipping partner.
+        </p>
+        <p>Please provide a complete and accurate delivery address and contact number. Once an order has been dispatched, address changes may not be possible.</p>
+      </PolicySection>
+
+      <PolicyPart id="returns" label="02 / Returns & Refunds" title="Your confidence matters." className="mt-16">
+        <p>We want you to feel confident choosing Snug &amp; Knot. If there is an issue with your order, please contact us promptly so our team can review it and guide you through the next steps.</p>
+        <PolicyCallout title="24-hour return request window">
+          Return or issue requests must be submitted within 24 hours of delivery. Please contact our customer support team within this period and include your order number and reason for the request.
+        </PolicyCallout>
+      </PolicyPart>
+
+      <PolicySection id="eligibility" number="02.01 — Return Eligibility" title="Conditions for a return">
+        <p>Return requests are reviewed individually. To be considered eligible, an item must generally:</p>
+        <ul className="space-y-2 pl-1">
+          {['Be unused, unworn and unwashed.', 'Be in its original condition, with original tags and labels attached.', 'Be returned with original packaging and included accessories, where applicable.', 'Show no signs of alteration, damage or wear after delivery.'].map((t) => (
+            <li key={t} className="flex gap-3">
+              <span aria-hidden className="mt-[0.7em] h-px w-3 shrink-0 bg-ink/40" />
+              {t}
+            </li>
+          ))}
+        </ul>
+        <p>Some items may be excluded for hygiene, product-specific or other legitimate reasons. Any applicable exclusions should be displayed on the relevant product page or communicated before purchase.</p>
+      </PolicySection>
+
+      <PolicySection id="request" number="02.02 — Return Request Process" title="How to request a return">
+        <PolicyCallout title="Please contact us within 24 hours of delivery.">
+          Requests received after this period may not be accepted, except where required by applicable law or where a different period has been expressly stated for the order.
+        </PolicyCallout>
+        <ol className="divide-y divide-ink/10 border-y border-ink/10">
+          {RETURN_STEPS.map(([lead, body]) => (
+            <li key={lead} className="py-3.5">
+              <strong>{lead}</strong> {body}
+            </li>
+          ))}
+        </ol>
+      </PolicySection>
+
+      <PolicySection id="damaged" number="02.03 — Damaged, Defective or Incorrect Items" title="If something isn’t right">
+        <p>
+          If you receive a damaged, defective or incorrect item, notify us within <strong>24 hours of delivery</strong>. Share your order number and clear photographs or video showing the issue and, where relevant, the outer packaging.
+        </p>
+        <p>
+          After verification, we will work with you on an appropriate resolution, which may include a replacement or refund. For verified issues attributable to Snug &amp; Knot, we will communicate the return or collection arrangement and
+          applicable costs.
+        </p>
+      </PolicySection>
+
+      <PolicySection id="refunds" number="02.04 — Refunds & Exchanges" title="How refunds are handled">
+        <p>
+          Approved refunds will generally be initiated to the original payment method, where possible, after the returned item has been received and inspected. Your bank or payment provider may require additional time to reflect the
+          amount.
+        </p>
+        <p>Original shipping charges are generally non-refundable unless the return is due to an error attributable to Snug &amp; Knot or applicable law requires otherwise.</p>
+        <p>Exchanges depend on stock availability. If the requested size or item is unavailable, our team will explain the available alternatives, which may include an eligible return and a new order.</p>
+        <p>
+          International customers must contact us before sending an item back. Unless the return concerns a verified damaged, defective or incorrect item, international return shipping costs are generally the customer&rsquo;s
+          responsibility. Customs duties and import taxes charged by the destination country may not be refundable.
+        </p>
+      </PolicySection>
+
+      <PolicySection id="cancellations" number="02.05 — Order Cancellations" title="Before dispatch">
+        <p>If you need to cancel an order, contact us as soon as possible. Cancellation may not be possible once an order has been dispatched. In that case, the applicable returns process will apply.</p>
+      </PolicySection>
+
+      <section id="contact" className="mt-14 scroll-mt-32 bg-bone px-6 py-12 text-center md:px-12">
+        <p className="text-[0.68rem] font-medium uppercase tracking-[0.24em] text-stone">We&rsquo;re here to help</p>
+        <h2 className="mt-3 font-serif text-[clamp(2rem,3.4vw,2.5rem)] font-normal leading-tight">Need assistance?</h2>
+        <p className="mx-auto mt-3 max-w-md leading-relaxed text-ink/70">For shipping updates, return requests or questions about an order, please contact our customer support team.</p>
+        {store.email ? (
+          <a href={`mailto:${store.email}`} className="mt-5 inline-block border-b border-ink pb-0.5 text-[0.9rem] tracking-[0.02em] hover:text-burgundy">
+            {store.email}
+          </a>
+        ) : null}
+        <p className="mt-5 text-[0.78rem] text-stone">Please include your order number in all order-related enquiries.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <ButtonLink href="/account/orders" variant="outline" size="sm">
+            Your orders
+          </ButtonLink>
+          <ButtonLink href="/contact" variant="outline" size="sm">
+            Contact us
+          </ButtonLink>
         </div>
       </section>
-    </>
+    </PolicyLayout>
   )
 }
 
