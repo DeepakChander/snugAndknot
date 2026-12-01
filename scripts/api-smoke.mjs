@@ -706,7 +706,8 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   const badRefund = await admin.put('/api/admin/settings', { section: 'commerce', value: { ...settings.commerce, refundDays: 0 } })
   check('refund days below 1 refused → 422', badRefund.status === 422, badRefund.status)
   const shipHtml = new TextDecoder().decode((await anon.get('/shipping-returns')).data)
-  check('shipping page states the delivery time and the refund terms', shipHtml.includes('3–7 working days') && shipHtml.includes('working days') && shipHtml.includes('Who pays for return shipping?'), null)
+  check('shipping page carries the owner\'s policy (processing, delivery, the 24-hour window, refunds)', ['1–3 business days', '3–7 business days', '7–15 business days', '24-hour return request window', 'How refunds are handled'].every((t) => shipHtml.includes(t)), null)
+  check('…with the store email as the support address', shipHtml.includes(`mailto:${settings.store.email}`), null)
   const cols = (await admin.get('/api/admin/collections')).data.collections
   for (const bad of ['//evil.example/x.png', 'https://evil.example/x.png', '/\\evil.example/x.png']) {
     const r = await admin.put(`/api/admin/collections/${cols[0].id}`, { ...cols[0], image: bad })
