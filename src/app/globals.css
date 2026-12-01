@@ -477,3 +477,18 @@ body {
   animation-timing-function: linear;
   animation-fill-mode: both;
 }
+
+/* About page opening photograph: a very slow zoom out as the page opens (still for reduced motion). */
+@keyframes sk-slow-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sk-slow-zoom {
+    animation: sk-slow-zoom 9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
