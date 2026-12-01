@@ -4,6 +4,7 @@ import { accent, plain } from '@/lib/accent'
 import { cn } from '@/lib/format'
 import { ButtonLink } from '@/components/kit/Button'
 import HeroCarousel, { type HeroSlideView } from './HeroCarousel'
+import HeroMarquee from './HeroMarquee'
 import type { HeroSlide, HomepageSettings } from '@/types/commerce'
 
 export interface HeroPanelView {
@@ -23,10 +24,10 @@ export interface HeroPanelView {
  *
  * The only motion is the copy rising in, a slight zoom on hover and the slideshow's fade.
  */
-export default function HomeHero({ home, storeName, panels }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[] }) {
+export default function HomeHero({ home, storeName, panels, film }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; film: boolean }) {
   const label = `${storeName}: ${plain(home.heroTitle)}`
   const extra = (home.heroSlides ?? []).filter((s) => s.image)
-  if (home.heroImage || extra.length) return <CampaignHero home={home} label={label} panels={panels} extra={extra} />
+  if (home.heroImage || extra.length || film) return <CampaignHero home={home} label={label} panels={panels} extra={extra} film={film} />
 
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
@@ -42,6 +43,7 @@ export default function HomeHero({ home, storeName, panels }: { home: HomepageSe
           <Buttons home={home} />
         </div>
       </div>
+      <HeroMarquee />
     </section>
   )
 }
@@ -117,7 +119,7 @@ function SlideCopy({ eyebrow, title, subtitle, heading, children }: { eyebrow: s
  * over its lower left, and the departments that have a photograph as a row of tiles right under it.
  * A department without a photograph is a text link over the campaign instead.
  */
-function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[] }) {
+function CampaignHero({ home, label, panels, extra, film }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[]; film: boolean }) {
   const tiles = panels.filter((p) => p.image)
   const links = panels.filter((p) => !p.image)
   const slides: HeroSlideView[] = []
@@ -143,6 +145,23 @@ function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; 
       ),
     })
   }
+  // The workshop film (Admin → Settings → Home page → Made by us): right after the campaign photograph.
+  if (film) {
+    slides.push({
+      image: '/images/hero/workshop-wide-poster.jpg',
+      mobileImage: '/images/hero/workshop-tall-poster.jpg',
+      position: 'object-center',
+      video: { wide: '/videos/hero/workshop-wide.mp4', tall: '/videos/hero/workshop-tall.mp4' },
+      holdMs: 10000,
+      copy: (
+        <SlideCopy eyebrow="Our own workshop · India" title="Designed by us. *Made by us.*" subtitle="Knitted, linked and finished under one roof" heading={slides.length ? 'h2' : 'h1'}>
+          <ButtonLink href="/about" variant="light" arrow>
+            Our story
+          </ButtonLink>
+        </SlideCopy>
+      ),
+    })
+  }
   for (const s of extra) {
     slides.push({
       image: s.image,
@@ -164,8 +183,9 @@ function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; 
       <div className="relative h-[min(150vw,80svh)] overflow-hidden bg-parchment md:h-[calc(100svh-var(--nav-h)-var(--announce-h,0px))] md:min-h-[560px]">
         <HeroCarousel slides={slides} label={label} />
       </div>
+      <HeroMarquee />
       {tiles.length ? (
-        <div className="pt-[3px]">
+        <div>
           <Panels panels={tiles} className="aspect-[4/5] md:aspect-auto md:h-[min(46vw,88svh)]" />
         </div>
       ) : null}

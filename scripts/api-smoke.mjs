@@ -621,7 +621,9 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('home hero opens on the campaign photograph by default', homeHtml.includes('%2Fimages%2Fhero%2Fcampaign.webp'), null)
   check('…with the Women, Men and Kids photographs under it', ['Women', 'Men', 'Kids'].every((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
-  check('home page shows the workshop section (Made by us) by default', homeHtml.includes('id="workshop-title"'), null)
+  check('home hero carries the workshop film banner by default', homeHtml.includes('workshop-wide-poster.jpg') && homeHtml.includes('Our own workshop'), null)
+  check('…and the line of words under the hero', homeHtml.includes('23 computerised flat-knitting machines'), null)
+  check('…and the workshop section has moved to About', !homeHtml.includes('id="workshop-title"'), null)
   check('…and no category row any more', !homeHtml.includes('id="category-grid-title"'), null)
   const sections = settings.homepage.sections ?? {}
   const hideNewIn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, sections: { ...sections, newIn: false } } })

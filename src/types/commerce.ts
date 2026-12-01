@@ -389,7 +389,7 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** The workshop the pieces are made in (Made by us), under the promises line. */
+  /** The workshop film as the second hero banner (Designed by us. Made by us.), linking to About. */
   workshop: boolean
   newIn: boolean
   collections: boolean
