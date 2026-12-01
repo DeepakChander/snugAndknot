@@ -19,6 +19,7 @@ import { couponDiscount, couponProblem, getCoupon } from './coupons'
 import { priceBook } from './products'
 import { iso, isoOrNull, json, newId, num, round2 } from './util'
 import { couponIn, findCurrency, variantPriceIn, baseCurrency, type ResolvedCurrency } from '@/lib/currency'
+import { returnWindowLabel } from '@/lib/policy'
 
 export class CheckoutError extends Error {
   constructor(message: string, public status = 400) {
@@ -641,7 +642,7 @@ export async function createReturn(input: {
     if (order.status !== 'delivered') throw new CheckoutError('Returns open once your order has been delivered.')
     const deliveredAt = new Date(order.deliveredAt ?? order.placedAt).getTime()
     if (Date.now() - deliveredAt > input.returnWindowDays * 86400_000) {
-      throw new CheckoutError(`The ${input.returnWindowDays}-day return window for this order has closed.`)
+      throw new CheckoutError(`The ${returnWindowLabel(input.returnWindowDays)} return window for this order has closed.`)
     }
     const existing = await q.query<{ items: unknown }>(
       `SELECT items FROM returns WHERE order_id = $1 AND status <> 'rejected'`,

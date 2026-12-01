@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useUIStore } from '@/stores/ui-store'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { HelpIcon, MailIcon, PackageIcon, PhoneIcon, ReturnIcon, RulerIcon, XIcon } from '@/components/kit/icons'
+import { returnWindowLabel } from '@/lib/policy'
 
 /**
  * The floating button at the bottom right. With a WhatsApp number in Admin → Settings → Store it opens
@@ -62,7 +63,7 @@ function HelpHub() {
 
   const links = [
     { href: '/track', label: 'Track an order', Icon: PackageIcon },
-    { href: '/shipping-returns', label: `Shipping & ${commerce.returnWindowDays}-day returns`, Icon: ReturnIcon },
+    { href: '/shipping-returns', label: `Shipping & ${returnWindowLabel(commerce.returnWindowDays)} returns`, Icon: ReturnIcon },
     { href: '/size-guide', label: 'Find your size', Icon: RulerIcon },
     { href: '/faq', label: 'Questions & answers', Icon: HelpIcon },
   ]

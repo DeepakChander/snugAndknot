@@ -18,6 +18,7 @@ import { AddressBlock, OrderLines, OrderTimeline, OrderTotals, StatusPill } from
 import { api, ApiError } from '@/lib/api'
 import { cn, formatDate, TIERS } from '@/lib/format'
 import type { Order, Product, PublicUser, ReturnReason, ReturnRequest } from '@/types/commerce'
+import { returnWindowSpan } from '@/lib/policy'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -200,7 +201,7 @@ export function ReturnsList({ returns, eligible }: { returns: ReturnRequest[]; e
   return (
     <div className="space-y-8">
       <Panel title="Returns" action={eligible.length ? <ButtonLink href="/account/returns/new" size="sm" arrow>Start a return</ButtonLink> : undefined}>
-        <p className="-mt-2 mb-6 text-sm text-stone">Returns open once an order is delivered and stay open for {commerce.returnWindowDays} days.</p>
+        <p className="-mt-2 mb-6 text-sm text-stone">Returns open once an order is delivered and stay open for {returnWindowSpan(commerce.returnWindowDays)}.</p>
         {returns.length ? (
           <ul className="space-y-3">
             {returns.map((r) => (

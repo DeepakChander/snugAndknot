@@ -8,6 +8,7 @@ import { plain } from '@/lib/accent'
 import { absoluteUrl } from '@/lib/site'
 import type { Product } from '@/types/commerce'
 import { categoryFullTitle, categoryHref, openDepartments } from '@/lib/categories'
+import { returnWindowSpan } from '@/lib/policy'
 
 /**
  * llms.txt (https://llmstxt.org): a plain Markdown map of the shop for AI assistants and answer
@@ -42,7 +43,7 @@ export async function buildLlmsTxt({ full }: { full: boolean }): Promise<string>
   const facts = [
     `Prices are in ${commerce.currency}.`,
     commerce.freeShippingThreshold > 0 ? `Standard shipping is ${money(commerce.standardShippingRate)}, free on orders over ${money(commerce.freeShippingThreshold)}; express is ${money(commerce.expressShippingRate)}.` : `Standard shipping is ${money(commerce.standardShippingRate)}; express is ${money(commerce.expressShippingRate)}.`,
-    `Unworn pieces in their original condition can be returned within ${commerce.returnWindowDays} days of delivery.`,
+    `Unworn pieces in their original condition can be returned within ${returnWindowSpan(commerce.returnWindowDays)} of delivery.`,
     commerce.onlinePaymentsEnabled
       ? `Orders are paid online at checkout through Razorpay${commerce.codEnabled ? ', or on delivery (cash on delivery)' : ''}.`
       : commerce.codEnabled

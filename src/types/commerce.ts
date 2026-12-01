@@ -389,7 +389,7 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** The workshop film as the second hero banner (Designed by us. Made by us.), linking to About. */
+  /** Made by us: the workshop film as the second hero banner and the Rooted in craft band after New in, both linking to About. */
   workshop: boolean
   newIn: boolean
   collections: boolean

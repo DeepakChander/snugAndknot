@@ -69,7 +69,7 @@ export default function ContactView() {
             ) : null}
           </ul>
           <div className="relative mt-14 hidden aspect-[5/4] overflow-hidden lg:block">
-            <Image src="/images/collection-home/Lived-In.png" alt="" fill sizes="40vw" className="object-cover" />
+            <Image src="/images/about/knitting-machines.jpg" alt="" fill sizes="40vw" className="object-cover" />
           </div>
           <p className="mt-8 text-sm text-stone">
             Looking for an order?{' '}

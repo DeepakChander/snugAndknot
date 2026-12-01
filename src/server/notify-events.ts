@@ -8,6 +8,7 @@ import { mailConfig } from '@/server/mail'
 import { formatMoney } from '@/lib/format'
 import { findCurrency } from '@/lib/currency'
 import type { Coupon, Order, Product, PublicUser, ReturnRequest, Review } from '@/types/commerce'
+import { returnWindowSpan } from '@/lib/policy'
 
 /**
  * Every email the store sends to its support inbox. One function per event; routes call them after
@@ -928,7 +929,7 @@ export const orderStatusToCustomer = safely('orderStatusToCustomer', async (befo
       subject: `Order ${after.orderNumber} was delivered`,
       heading: 'Your order was delivered',
       intro: `Hi ${firstName(after)}, order ${after.orderNumber} was delivered. We hope you love it.`,
-      sections: [{ text: `Something not right? You can start a return from your account within ${commerce.returnWindowDays} days.` }],
+      sections: [{ text: `Something not right? You can start a return from your account within ${returnWindowSpan(commerce.returnWindowDays)}.` }],
       action: { label: 'Your orders', path: '/account/orders' },
     })
   } else if (after.status === 'cancelled') {

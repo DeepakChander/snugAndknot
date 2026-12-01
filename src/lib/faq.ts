@@ -1,5 +1,5 @@
 import { formatMoney } from './format'
-import { deliveryText, refundText, returnShippingText } from '@/lib/policy'
+import { deliveryText, refundText, returnShippingText, returnWindowSpan } from '@/lib/policy'
 import type { SiteSettings } from '@/types/commerce'
 
 export interface FaqGroup {
@@ -56,7 +56,7 @@ export function faqGroups({ commerce, store, reviews }: Pick<SiteSettings, 'comm
     {
       name: 'Returns',
       items: [
-        { q: 'What is your return policy?', a: `You can return unworn pieces in their original condition within ${commerce.returnWindowDays} days of delivery.` },
+        { q: 'What is your return policy?', a: `You can return unworn pieces in their original condition within ${returnWindowSpan(commerce.returnWindowDays)} of delivery.` },
         { q: 'How do I start a return?', a: 'Sign in, open the order and choose Start a return, then pick the pieces and the reason. Checked out as a guest? Email us with your order number.' },
         { q: 'When will I get my refund?', a: refundText(commerce) },
         { q: 'Who pays for return shipping?', a: returnShippingText(commerce) },

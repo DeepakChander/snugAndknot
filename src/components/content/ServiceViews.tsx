@@ -183,7 +183,7 @@ const FIBRES = [
 export function CareView() {
   return (
     <>
-      <PageHero eyebrow="Care guide" title="Caring for your *clothes*" intro="A few simple habits keep every piece looking good for longer. Always check the care label first: it has the final word." image="/images/lookbook/soft-focus-2.png" />
+      <PageHero eyebrow="Care guide" title="Caring for your *clothes*" intro="A few simple habits keep every piece looking good for longer. Always check the care label first: it has the final word." image="/images/products/women/ivory-cable-cardigan-3.jpg" />
       <section className="bg-ivory pb-24 text-ink" aria-label="By type">
         <div className="container-wide space-y-6">
           {FIBRES.map((f, i) => (

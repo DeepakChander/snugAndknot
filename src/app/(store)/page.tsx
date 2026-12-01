@@ -1,5 +1,6 @@
 import HomeHero, { type HeroPanelView } from '@/components/home/HomeHero'
 import ProductRail, { type ProductList } from '@/components/home/ProductRail'
+import CraftBand from '@/components/home/CraftBand'
 import Collections from '@/components/home/Collections'
 import HomeFeature from '@/components/home/HomeFeature'
 import Statement from '@/components/home/Statement'
@@ -39,7 +40,7 @@ function railOf(list: Product[]): Product[] {
 /**
  * The home page, top to bottom: hero (a slideshow: the campaign photograph, the workshop film and
  * any more banners, then a slow line of words and the department photographs), the promises line,
- * New in,
+ * New in, Rooted in craft (a pointer to the workshop story on About),
  * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
  * soon, Before you buy and the Journal. The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
@@ -110,6 +111,7 @@ export default async function HomePage() {
       <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} film={on('workshop')} />
       {on('promises') ? <Promises /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
+      {on('workshop') ? <CraftBand /> : null}
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
       {on('collections') ? <Collections collections={collections} products={products} /> : null}

@@ -679,7 +679,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['workshop', 'Workshop film in the hero', 'A ten-second film of your knitting machines as the second hero banner (Designed by us. Made by us.), linking to the About page. The full workshop story is on About.'],
+                ['workshop', 'Made by us', 'A ten-second film of your knitting machines as the second hero banner, and the Rooted in craft band after New in, both linking to the About page (where the full workshop story is).'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
