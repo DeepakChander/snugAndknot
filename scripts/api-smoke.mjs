@@ -618,7 +618,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   const homeHtml = new TextDecoder().decode((await anon.get('/')).data)
   // A hero panel is a link to the department holding its name and "Shop <name>" (the header links have neither).
   const panel = (href, label) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*>${label}</span>(?:(?!</a>)[\\s\\S])*Shop (?:<!-- -->)?${label.toLowerCase()}`).test(homeHtml)
-  check('home hero opens on the campaign photograph by default', homeHtml.includes('%2Fimages%2Fhero%2Fcampaign.webp'), null)
+  check('home hero opens on the campaign photograph (the girl and boy) by default', homeHtml.includes('%2Fimages%2Fhero%2Fhero-girl-boy.jpg'), null)
   check('…with the Women, Men and Kids photographs under it', ['Women', 'Men', 'Kids'].every((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
   check('home hero carries the knitwear photograph banners by default', homeHtml.includes('hero-cream-collar.jpg') && homeHtml.includes('Easy layers'), null)
@@ -626,6 +626,10 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('…and the line of words under the hero', homeHtml.includes('23 computerised flat-knitting machines'), null)
   check('…and the workshop section has moved to About', !homeHtml.includes('id="workshop-title"'), null)
   check('…and no category row any more', !homeHtml.includes('id="category-grid-title"'), null)
+  check('…with the LinkedIn page in the footer', homeHtml.includes('https://www.linkedin.com/company/snug-and-knot/'), null)
+  const aboutHtml = new TextDecoder().decode((await anon.get('/about')).data)
+  check('About opens on the clothing brand, the story before the manufacturing', aboutHtml.includes('Everyday clothing') && aboutHtml.indexOf('id="about-story"') < aboutHtml.indexOf('id="about-made"'), null)
+  check('…without the workshop film or the step-by-step workshop section', !aboutHtml.includes('id="workshop-title"') && !aboutHtml.includes('/videos/about/'), null)
   const sections = settings.homepage.sections ?? {}
   const hideNewIn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, sections: { ...sections, newIn: false } } })
   check('admin hides the New in section → 200', hideNewIn.status === 200 && hideNewIn.data.value?.sections?.newIn === false, hideNewIn.data)

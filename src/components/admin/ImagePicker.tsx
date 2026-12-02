@@ -31,6 +31,7 @@ export function MediaLibrary({ open, onClose, onPick }: { open: boolean; onClose
       .catch(() => setItems([]))
   }, [open])
   const builtIn = [
+    '/images/hero/hero-girl-boy.jpg',
     '/images/hero/campaign.webp',
     '/images/hero/women.webp',
     '/images/hero/men.webp',
