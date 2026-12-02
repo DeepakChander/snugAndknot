@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Stars } from '@/components/kit/Stars'
+import Rail from './Rail'
 import { formatDate } from '@/lib/format'
 import { SOURCE_LABEL } from '@/lib/review-source'
 import type { ReviewSource } from '@/types/commerce'
@@ -18,8 +19,8 @@ export interface HomeReview {
 }
 
 /**
- * Customer reviews: the average and count, then the latest reviews as cards side by side (a row you
- * swipe on a phone). Real, approved reviews only; the section does not render without them. With
+ * Customer reviews: the average and count, then the latest reviews (up to ten) as cards in a row
+ * that scrolls sideways: swiped on a phone, with previous / next buttons on a computer. Real, approved reviews only; the section does not render without them. With
  * `sample` (the private client showcase only) it shows sample reviews, each card tagged Sample.
  */
 export default function ClientReviews({ reviews, average, count, sample = false }: { reviews: HomeReview[]; average: number; count: number; sample?: boolean }) {
@@ -42,9 +43,9 @@ export default function ClientReviews({ reviews, average, count, sample = false 
             </span>
           </p>
         </div>
-        <ul className="no-scrollbar -mx-[var(--gutter)] mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-gutter md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
-          {reviews.slice(0, 3).map((r) => (
-            <li key={r.id} className="flex w-[82vw] shrink-0 snap-start flex-col border border-ink/10 p-6 sm:w-[60vw] md:w-auto">
+        <Rail label="Customer reviews" className="mt-8">
+          {reviews.slice(0, 10).map((r) => (
+            <li key={r.id} className="flex w-[82vw] shrink-0 snap-start flex-col border border-ink/10 p-6 sm:w-[60vw] md:w-[calc((100%-2rem)/3)]">
               <div className="flex items-center justify-between gap-3">
                 <Stars value={r.rating} size={13} />
                 {sample ? <span className="bg-ink/[0.06] px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-stone">Sample</span> : null}
@@ -55,12 +56,14 @@ export default function ClientReviews({ reviews, average, count, sample = false 
                 <span className="font-medium text-ink">{r.author}</span>
                 {r.verified ? ' · Verified buyer' : r.source && r.source !== 'site' ? ` · Shared ${SOURCE_LABEL[r.source]}` : ''} · {formatDate(r.createdAt)}
               </p>
-              <Link href={`/product/${r.productHandle}`} className="mt-1 block truncate text-[0.78rem] underline underline-offset-4 hover:text-ink/70">
-                {r.productTitle}
-              </Link>
+              {r.productHandle ? (
+                <Link href={`/product/${r.productHandle}`} className="mt-1 block truncate text-[0.78rem] underline underline-offset-4 hover:text-ink/70">
+                  {r.productTitle}
+                </Link>
+              ) : null}
             </li>
           ))}
-        </ul>
+        </Rail>
       </div>
     </section>
   )

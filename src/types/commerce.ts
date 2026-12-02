@@ -389,11 +389,16 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** Made by us: the workshop film as the second hero banner and the Rooted in craft band after New in, both linking to About. */
+  /** Made by us: the Rooted in craft band after New in, linking to the workshop story on About. */
   workshop: boolean
+  /** Four knitwear photographs as hero banners after the campaign photograph. */
+  heroPhotos: boolean
+  /** In the details: a grid of knitwear photographs near the end of the page. */
+  gallery: boolean
   newIn: boolean
   collections: boolean
   reviews: boolean
+  /** No longer on the home page (the photo grid took its place); kept so older saves still pass. The journal itself is at /journal. */
   journal: boolean
   promises: boolean
   /** The shop's statement (About the shop) set large between the rows of pieces. */
@@ -495,6 +500,21 @@ export interface ShowcaseSettings {
   enabled: boolean
   /** The secret in the link (?showcase=…). Empty: no link yet. */
   token: string
+  /** The sample reviews the link shows, each tagged Sample (Admin → Settings → Home page → Client showcase). */
+  reviews: ShowcaseReview[]
+}
+
+/** One sample review of the client showcase. Never a real review: it is not stored with them and never counts towards a rating. */
+export interface ShowcaseReview {
+  id: string
+  author: string
+  rating: number
+  title: string
+  body: string
+  /** Shown this many days before today. */
+  daysAgo: number
+  /** The piece it is shown under; empty, or a piece that no longer exists: shown without a piece. */
+  productHandle: string
 }
 
 export type SettingsKey = keyof SiteSettings

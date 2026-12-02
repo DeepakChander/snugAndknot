@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { MAX_WALL_PRODUCTS, MAX_WALL_VIDEOS, WALL_DEPARTMENTS, detectVideo } from '@/lib/video'
+import { SHOWCASE_MAX } from '@/lib/showcase'
 
 /**
  * Removes characters that are invisible but dangerous in stored text: control characters
@@ -593,6 +594,8 @@ export const settingsSchemas = {
         // defaults). The old `categories` and `spotlight` (In focus) switches went with their sections;
         // a save that still sends one passes, and the key is dropped.
         workshop: z.boolean().optional(),
+        heroPhotos: z.boolean().optional(),
+        gallery: z.boolean().optional(),
         story: z.boolean().optional(),
         comingSoon: z.boolean().optional(),
         help: z.boolean().optional(),
@@ -625,5 +628,20 @@ export const settingsSchemas = {
       .string()
       .trim()
       .refine((t) => t === '' || /^[A-Za-z0-9_-]{24,64}$/.test(t), 'Use "New link" to make the link'),
+    // Optional: a save without it (an older admin page) keeps the sample set (saveSettings fills in defaults).
+    reviews: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(40),
+          author: z.string().trim().min(1, 'Add a name').max(60),
+          rating: z.number().int().min(1).max(5),
+          title: z.string().trim().max(120),
+          body: z.string().trim().min(10, 'Write at least a sentence').max(600),
+          daysAgo: z.number().int().min(0).max(365),
+          productHandle: z.string().trim().max(120),
+        })
+      )
+      .max(SHOWCASE_MAX, `Up to ${SHOWCASE_MAX} sample reviews`)
+      .optional(),
   }),
 } as const

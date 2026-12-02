@@ -24,5 +24,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       .map((c) => [c.code, activeProducts.filter((p) => !productPriceIn(p, c)).length])
   )
   const payments = { ...razorpayStatus(), webhookUrl: absoluteUrl('/api/webhooks/razorpay'), missingPrices }
-  return <SettingsAdmin key={active} settings={settings} tab={active} payments={payments} collections={collections} />
+  const products = activeProducts.map((p) => ({ handle: p.handle, title: p.title }))
+  return <SettingsAdmin key={active} settings={settings} tab={active} payments={payments} collections={collections} products={products} />
 }

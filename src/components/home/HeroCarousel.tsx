@@ -118,7 +118,8 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
                   {s.video && !reduced ? <SlideFilm video={s.video} playing={active && !paused && !hidden} /> : null}
                 </>
               ) : null}
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent md:bg-gradient-to-tr md:from-black/45 md:via-transparent" />
+              {/* Darker towards the lower left, where the words sit, so white text reads on pale knitwear photographs too. */}
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent md:bg-gradient-to-tr md:from-black/60 md:via-black/15 md:to-transparent" />
               {/* The words leave quickly and arrive after the photograph has mostly faded in, so two titles never overlap. */}
               <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
                 {s.copy}

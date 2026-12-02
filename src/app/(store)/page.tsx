@@ -9,13 +9,12 @@ import ShowcaseReviews from '@/components/home/ShowcaseReviews'
 import VideoWall from '@/components/home/VideoWall'
 import ComingSoon, { type SoonDepartment } from '@/components/home/ComingSoon'
 import HelpStrip from '@/components/home/HelpStrip'
-import JournalCards from '@/components/home/JournalCards'
+import PhotoGallery from '@/components/home/PhotoGallery'
 import Promises from '@/components/home/Promises'
 import type { Metadata } from 'next'
 import { getCollections, getLatestReviews, getProducts, getStoreSettings } from '@/server/catalog'
 import JsonLd from '@/components/seo/JsonLd'
 import { organizationLd, websiteLd } from '@/lib/seo'
-import { JOURNAL } from '@/lib/journal'
 import { buildWall } from '@/lib/video'
 import type { HomeSections, Product } from '@/types/commerce'
 import { DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
@@ -38,11 +37,11 @@ function railOf(list: Product[]): Product[] {
 }
 
 /**
- * The home page, top to bottom: hero (a slideshow: the campaign photograph, the workshop film and
- * any more banners, then a slow line of words and the department photographs), the promises line,
+ * The home page, top to bottom: hero (a slideshow: the campaign photograph, four knitwear
+ * photographs and any more banners, then a slow line of words and the department photographs), the promises line,
  * New in, Rooted in craft (a pointer to the workshop story on About),
  * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
- * soon, Before you buy and the Journal. The rows of pieces and the quiet sections take turns, so
+ * soon, Before you buy and In the details (a grid of photographs). The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
  * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
  * on its own while it has nothing real to show: no piece out of stock in focus, no collection or
@@ -52,7 +51,7 @@ export default async function HomePage() {
   const [products, collections, latest, settings] = await Promise.all([
     getProducts({ sort: 'featured' }),
     getCollections(),
-    getLatestReviews(6),
+    getLatestReviews(10),
     getStoreSettings(),
   ])
   // A setting saved before the switches existed has none: every section shows.
@@ -108,7 +107,7 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={[organizationLd(settings), websiteLd(settings)]} />
-      <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} film={on('workshop')} />
+      <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} photos={on('heroPhotos')} departments={open} />
       {on('promises') ? <Promises /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
       {on('workshop') ? <CraftBand /> : null}
@@ -120,7 +119,7 @@ export default async function HomePage() {
       {on('reviews') ? latest.reviews.length ? <ClientReviews reviews={latest.reviews} average={latest.average} count={latest.count} /> : <ShowcaseReviews /> : null}
       <ComingSoon departments={soon} />
       {on('help') ? <HelpStrip /> : null}
-      {on('journal') ? <JournalCards posts={JOURNAL} /> : null}
+      {on('gallery') ? <PhotoGallery /> : null}
     </>
   )
 }
