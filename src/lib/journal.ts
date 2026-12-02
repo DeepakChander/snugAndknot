@@ -42,8 +42,8 @@ export const JOURNAL: JournalPost[] = [
     tag: 'Craft',
     title: 'How to read a knit',
     description: 'Rib, cable, jersey, gauge — a short field guide to the stitches and terms on our product pages.',
-    image: '/images/collection-home/Material-Intimacy.png',
-    imageAlt: 'A hand resting on the cables of a cream knit',
+    image: '/images/workshop/pointelle.jpg',
+    imageAlt: 'A pointelle rib knit coming off one of our flat-knitting machines',
     readTime: '7 min read',
     date: '2026-08-30',
     body: [
@@ -64,8 +64,8 @@ export const JOURNAL: JournalPost[] = [
     tag: 'Philosophy',
     title: 'Against the overflowing wardrobe',
     description: 'A case for fewer, better pieces — and a practical way to choose them.',
-    image: '/images/blog/wardrobe-essentials.png',
-    imageAlt: 'Folded knitwear in burgundy, cream and grey stacked beside a mug and a notebook',
+    image: '/images/products/women/terracotta-textured-cardigan-1.jpg',
+    imageAlt: 'The terracotta textured cardigan, buttoned',
     readTime: '4 min read',
     date: '2026-08-02',
     body: [

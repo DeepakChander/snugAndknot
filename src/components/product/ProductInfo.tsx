@@ -20,6 +20,7 @@ import SizeGuideTable from './SizeGuideTable'
 import { api, ApiError } from '@/lib/api'
 import { cn, discountPercent } from '@/lib/format'
 import type { Product, RatingSummary } from '@/types/commerce'
+import { returnWindowLabel, returnWindowSpan } from '@/lib/policy'
 
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size']
 
@@ -219,7 +220,7 @@ export default function ProductInfo({ product, summary }: { product: Product; su
           </span>
         </li>
         <li className="flex items-center gap-3">
-          <ReturnIcon size={18} className="text-ink" /> {commerce.returnWindowDays}-day returns from your account.
+          <ReturnIcon size={18} className="text-ink" /> {returnWindowLabel(commerce.returnWindowDays)} returns from your account.
         </li>
         {commerce.deliveryEstimate?.trim() ? (
           <li className="flex items-center gap-3">
@@ -277,7 +278,7 @@ export default function ProductInfo({ product, summary }: { product: Product; su
         <AccordionItem title="Shipping & returns">
           <p data-money>
             Standard delivery {money(cur.standardShippingRate)}
-            {cur.freeShippingThreshold > 0 ? <>, free over {money(cur.freeShippingThreshold)}</> : null}; express {money(cur.expressShippingRate)}. Returns are accepted within {commerce.returnWindowDays} days of delivery — start one from your account.
+            {cur.freeShippingThreshold > 0 ? <>, free over {money(cur.freeShippingThreshold)}</> : null}; express {money(cur.expressShippingRate)}. Returns are accepted within {returnWindowSpan(commerce.returnWindowDays)} of delivery — start one from your account.
           </p>
           <Link href="/shipping-returns" className="link-wipe mt-3 inline-block">
             Shipping & returns policy

@@ -8,7 +8,8 @@ import { ImageField } from './ImagePicker'
 import { cn } from '@/lib/format'
 import { currencySymbol } from '@/lib/currency'
 import { converter, type Rounding } from '@/lib/currency-convert'
-import type { CurrencySettings, HeroSlide, SettingsKey, SiteSettings } from '@/types/commerce'
+import type { CurrencySettings, HeroSlide, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
+import { SHOWCASE_MAX } from '@/lib/showcase'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -679,14 +680,15 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['workshop', 'Made by us', 'Your workshop in three steps (knitted, sewn, finished by hand), with the workshop clips and photograph, under the promises line.'],
+                ['heroPhotos', 'Hero photographs', 'Four knitwear photographs as hero banners after the campaign photograph, each with a line and a button.'],
+                ['workshop', 'Made by us', 'The Rooted in craft band after New in, linking to the About page (where the workshop film and the full story are).'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
                 ['reviews', 'Customer reviews', 'The latest approved reviews; hidden anyway until there are some.'],
                 ['comingSoon', 'Coming soon', 'Open departments with no pieces yet, with their hero photographs and an email sign-up.'],
                 ['help', 'Before you buy', 'Links to the size guide, care instructions and contact page.'],
-                ['journal', 'Journal', 'The latest story, and the next two as short links.'],
+                ['gallery', 'In the details', 'A grid of knitwear photographs before the end of the page, with a link to shop.'],
               ] as const
             ).map(([key, label, description]) => (
               <Toggle key={key} checked={d.sections?.[key] ?? true} onChange={(v) => set({ sections: { ...d.sections, [key]: v } })} label={label} description={description} />
@@ -715,7 +717,7 @@ function newShowcaseToken() {
  * The private client showcase: a secret link that shows the home page with sample reviews (each
  * tagged Sample) for a design preview, while the shop has no real reviews. Saves on every change.
  */
-function ShowcaseForm({ initial }: { initial: SiteSettings['showcase'] }) {
+function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']; products: { handle: string; title: string }[] }) {
   const { run, busy } = useMutate()
   const [d, setD] = useState(initial)
   const [copied, setCopied] = useState(false)
@@ -758,12 +760,80 @@ function ShowcaseForm({ initial }: { initial: SiteSettings['showcase'] }) {
           </div>
         ) : null}
         <div>
-          <Btn size="sm" variant={d.token ? 'ghost' : 'primary'} loading={busy} onClick={() => save({ enabled: true, token: newShowcaseToken() }, d.token ? 'New link made: the old one no longer works' : 'Showcase link made')}>
+          <Btn size="sm" variant={d.token ? 'ghost' : 'primary'} loading={busy} onClick={() => save({ ...d, enabled: true, token: newShowcaseToken() }, d.token ? 'New link made: the old one no longer works' : 'Showcase link made')}>
             {d.token ? 'New link (the old one stops working)' : 'Make a link'}
           </Btn>
         </div>
       </Section>
+      <SampleReviewsEditor initial={d.reviews} products={products} onSave={(reviews) => save({ ...d, reviews }, 'Sample reviews saved')} busy={busy} />
     </Card>
+  )
+}
+
+/**
+ * The sample reviews the showcase link shows: rewrite, add or remove them (up to SHOWCASE_MAX).
+ * They are only ever shown through the link, each tagged Sample, and never count as real reviews.
+ */
+function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: ShowcaseReview[]; products: { handle: string; title: string }[]; onSave: (r: ShowcaseReview[]) => void; busy: boolean }) {
+  const [rows, setRows] = useState(initial)
+  const dirty = JSON.stringify(rows) !== JSON.stringify(initial)
+  const set = (i: number, patch: Partial<ShowcaseReview>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  const add = () => setRows([...rows, { id: `sample-${Date.now().toString(36)}`, author: '', rating: 5, title: '', body: '', daysAgo: 7, productHandle: products[0]?.handle ?? '' }])
+  const invalid = rows.some((r) => !r.author.trim() || r.body.trim().length < 10)
+  return (
+    <Section
+      title={`Sample reviews (${rows.length} of ${SHOWCASE_MAX})`}
+      description="What the showcase link shows in the reviews section, newest first, each card marked Sample. Write them however you like for the preview: shoppers never see them, and they never count towards a rating. Real reviews are under Reviews."
+    >
+      <div className="space-y-4">
+        {rows.map((r, i) => (
+          <div key={r.id} className="space-y-3 rounded-2xl border border-ink/10 p-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Input label="Name" value={r.author} maxLength={60} onChange={(e) => set(i, { author: e.target.value })} placeholder="Priya S." />
+              <Select label="Stars" value={String(r.rating)} onChange={(e) => set(i, { rating: Number(e.target.value) })}>
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option key={n} value={n}>
+                    {'★'.repeat(n)}
+                    {'☆'.repeat(5 - n)} ({n})
+                  </option>
+                ))}
+              </Select>
+              <Select label="Piece" value={r.productHandle} onChange={(e) => set(i, { productHandle: e.target.value })}>
+                <option value="">No piece</option>
+                {products.map((p) => (
+                  <option key={p.handle} value={p.handle}>
+                    {p.title}
+                  </option>
+                ))}
+                {r.productHandle && !products.some((p) => p.handle === r.productHandle) ? <option value={r.productHandle}>(a piece that is no longer active)</option> : null}
+              </Select>
+              <Input label="Days ago" type="number" min={0} max={365} value={String(r.daysAgo)} onChange={(e) => set(i, { daysAgo: Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0))) })} />
+            </div>
+            <Input label="Title (optional)" value={r.title} maxLength={120} onChange={(e) => set(i, { title: e.target.value })} />
+            <Textarea label="Review" rows={2} value={r.body} maxLength={600} onChange={(e) => set(i, { body: e.target.value })} />
+            <div className="flex justify-end">
+              <Btn size="sm" variant="ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+                Remove
+              </Btn>
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn size="sm" variant="outline" onClick={add} disabled={rows.length >= SHOWCASE_MAX}>
+            Add a sample review
+          </Btn>
+          <Btn size="sm" loading={busy} disabled={!dirty || invalid} onClick={() => onSave(rows)}>
+            Save sample reviews
+          </Btn>
+          {dirty ? (
+            <Btn size="sm" variant="ghost" onClick={() => setRows(initial)}>
+              Undo changes
+            </Btn>
+          ) : null}
+          {invalid ? <p className="text-xs text-stone">Each needs a name and at least a sentence.</p> : null}
+        </div>
+      </div>
+    </Section>
   )
 }
 
@@ -795,7 +865,7 @@ function SeoForm({ initial }: { initial: SiteSettings['seo'] }) {
 
 /* ─────────────────────────── Page ─────────────────────────── */
 
-export function SettingsAdmin({ settings, tab, payments, collections = [] }: { settings: SiteSettings; tab: SettingsKey; payments: RazorpayConnection; collections?: { handle: string; title: string }[] }) {
+export function SettingsAdmin({ settings, tab, payments, collections = [], products = [] }: { settings: SiteSettings; tab: SettingsKey; payments: RazorpayConnection; collections?: { handle: string; title: string }[]; products?: { handle: string; title: string }[] }) {
   const router = useRouter()
   const pathname = usePathname()
   const current = TABS.find((t) => t.key === tab) ?? TABS[0]
@@ -825,7 +895,7 @@ export function SettingsAdmin({ settings, tab, payments, collections = [] }: { s
         {current.key === 'homepage' ? (
           <>
             <HomepageForm initial={settings.homepage} collections={collections} />
-            <ShowcaseForm initial={settings.showcase} />
+            <ShowcaseForm initial={settings.showcase} products={products} />
           </>
         ) : null}
         {current.key === 'seo' ? <SeoForm initial={settings.seo} /> : null}

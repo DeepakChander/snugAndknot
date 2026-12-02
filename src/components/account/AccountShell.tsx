@@ -92,7 +92,7 @@ export function AccountGate() {
         </div>
         <div className="relative hidden aspect-[4/5] overflow-hidden md:block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/_next/image?url=%2Fimages%2Flookbook%2Fsoft-focus-2.png&w=1080&q=75" alt="" className="h-full w-full object-cover" />
+          <img src="/_next/image?url=%2Fimages%2Fproducts%2Fwomen%2Fterracotta-textured-cardigan-2.jpg&w=1080&q=75" alt="" className="h-full w-full object-cover" />
         </div>
       </div>
     </div>

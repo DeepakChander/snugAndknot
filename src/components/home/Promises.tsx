@@ -2,6 +2,7 @@
 
 import { useMoney, useSettings, useCurrency } from '@/components/providers/SettingsProvider'
 import { PackageIcon, ReturnIcon, ShieldIcon, TruckIcon } from '@/components/kit/icons'
+import { returnWindowLabel } from '@/lib/policy'
 
 /**
  * Service promises in one thin line right under the hero, so shipping, returns and payment are
@@ -14,7 +15,7 @@ export default function Promises() {
   const { currency: cur } = useCurrency()
   const items = [
     { Icon: TruckIcon, title: cur.freeShippingThreshold > 0 ? `Free shipping over ${money(cur.freeShippingThreshold)}` : 'Shipping at cost', money: true },
-    { Icon: ReturnIcon, title: `${commerce.returnWindowDays}-day returns` },
+    { Icon: ReturnIcon, title: `${returnWindowLabel(commerce.returnWindowDays)} returns` },
     { Icon: PackageIcon, title: commerce.deliveryEstimate?.trim() ? `Delivery in ${commerce.deliveryEstimate.trim()}` : 'Tracked delivery' },
     {
       Icon: ShieldIcon,

@@ -1,4 +1,5 @@
 import type { SiteSettings } from '@/types/commerce'
+import { SAMPLE_REVIEWS } from '@/lib/showcase'
 
 /**
  * Defaults for every admin-editable setting. Stored values are deep-merged over
@@ -52,7 +53,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     moderation: 'manual',
   },
   homepage: {
-    sections: { workshop: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
+    sections: { workshop: true, heroPhotos: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
     heroImage: '/images/hero/campaign.webp',
     heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
@@ -79,7 +80,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     ogImage: '/images/og/snugandknot.jpg',
   },
   // The private client showcase: off, and without a link, until the admin makes one.
-  showcase: { enabled: false, token: '' },
+  showcase: { enabled: false, token: '', reviews: SAMPLE_REVIEWS },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.
   videos: {
     enabled: false,

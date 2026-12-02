@@ -1,21 +1,72 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import { animate, useInView, useReducedMotion } from 'motion/react'
 import Reveal, { RevealGroup, RevealItem } from '@/components/motion/Reveal'
+import Tilt from '@/components/motion/Tilt'
 import { ButtonLink } from '@/components/kit/Button'
+import Workshop, { Loop } from '@/components/home/Workshop'
+import { DEPARTMENT_TITLES, type Department } from '@/lib/categories'
 
 /*
- * The About page, in the owner's words (October 2026): who Snug & Knot is, the in-house
- * manufacturing, the design approach, the aesthetic, quality, beyond trends and the vision, closing
- * on the brand line. Set in the site's calm language: ivory, the serif headlines, hairlines, one
- * dark band and quiet entrances.
+ * Our story, in the owner's words (the About text they supplied in December 2026, joined with the
+ * October one): the story, the manufacturing in India, the capabilities, the workshop film, the
+ * workshop step by step (the section that used to sit on the home page), the process, responsible
+ * sourcing (with its disclaimer, word for word), quality, the departments, the vision and the
+ * closing line. Every photograph and clip is from the workshop itself. Calm motion: copy rising
+ * in, a slow zoom on the opening photograph, figures counting up and a light tilt on the cards.
  */
 
-const INTENTION = ['A well-cut silhouette.', 'A beautiful fabric.', 'A considered detail.', 'A finish that feels right.']
+const STATS: { value: number; suffix?: string; label: string }[] = [
+  { value: 20, suffix: '+', label: 'Years of garment-making experience' },
+  { value: 23, label: 'Computerised flat-knitting machines' },
+  { value: 3, label: 'Gauges: 7 GG, 12 GG and 14 GG' },
+  { value: 4, label: 'Stages in house, from knitting to pressing' },
+]
 
-const PRINCIPLES = ['Thoughtful design.', 'Strong aesthetics.', 'Quality materials.', 'In-house craftsmanship.', 'Attention to detail.', 'A clear sense of identity.']
+const CAPABILITIES = [
+  { title: 'Knitting', body: 'Computerized flat knitting for varied structures, patterns and textures.' },
+  { title: 'Stitching', body: 'Garment assembly with attention to construction and measurements.' },
+  { title: 'Linking', body: 'Joining knitted garment components with care and precision.' },
+  { title: 'Pressing & finishing', body: 'Final garment preparation with attention to presentation and detail.' },
+]
+
+const PROCESS = [
+  { title: 'Design & development', body: 'Exploring silhouettes, textures, colours and details to develop each product.' },
+  { title: 'Material selection', body: 'Considering fibre composition, fabric characteristics and intended use.' },
+  { title: 'Construction', body: 'Developing garments with attention to specifications and workmanship.' },
+  { title: 'Finishing', body: 'Bringing the garment together through appropriate assembly and finishing.' },
+  { title: 'Quality checks', body: 'Checking measurements, appearance, construction and finishing before dispatch.' },
+]
+
+const STANDARDS = [
+  {
+    code: 'GOTS',
+    title: 'Global Organic Textile Standard',
+    body: 'A recognised standard for organic fibres and the environmental and social criteria applied across certified textile processing. We seek eligible certified materials where relevant to a product.',
+  },
+  {
+    code: 'SEDEX / SMETA',
+    title: 'Supply-chain transparency',
+    body: 'We value supplier transparency and workplace assessments addressing areas such as labour standards, health and safety, environmental practices and business ethics.',
+  },
+  {
+    code: 'BETTER COTTON',
+    title: 'Responsible cotton sourcing',
+    body: 'We recognise initiatives that support improvements in cotton-growing practices and seek appropriate sourcing routes and documentation when making related claims.',
+  },
+  {
+    code: 'RWS',
+    title: 'Responsible Wool Standard',
+    body: 'We recognise the importance of animal welfare, land management and traceability when sourcing wool, and seek eligible certified supply chains where applicable.',
+  },
+]
+
+const QUALITY = ['Considered material selection', 'Thoughtful construction', 'Comfort-focused design', 'Attention to detail', 'Product checks before dispatch']
+
+const DEPARTMENT_IMAGES: Record<Department, string> = { women: '/images/hero/women.webp', men: '/images/hero/men.webp', kids: '/images/hero/kids.webp' }
 
 /** Counts up once when it scrolls into view. Renders the real number first, so it is never wrong without JS. */
 function Counter({ value }: { value: number }) {
@@ -49,196 +100,333 @@ function Counter({ value }: { value: number }) {
 }
 
 function Eyebrow({ children, className = 'text-stone' }: { children: React.ReactNode; className?: string }) {
-  return <p className={`text-[0.72rem] font-medium uppercase tracking-[0.3em] md:text-[0.78rem] ${className}`}>{children}</p>
+  return <p className={`text-[0.7rem] font-medium uppercase tracking-[0.26em] md:text-[0.74rem] ${className}`}>{children}</p>
 }
 
-export default function AboutView({ storeName }: { storeName: string }) {
+/**
+ * The one-minute workshop film, with sound. Nothing loads until it is asked for: the first frame
+ * and a play button, then the browser's own controls.
+ */
+function Film() {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [started, setStarted] = useState(false)
+  return (
+    <div className="relative aspect-video overflow-hidden bg-ink">
+      <video
+        ref={ref}
+        src="/videos/about/film.mp4"
+        poster="/images/about/film-poster.jpg"
+        preload="none"
+        playsInline
+        controls={started}
+        className="absolute inset-0 h-full w-full object-cover"
+        aria-label="Snug & Knot in-house manufacturing, a one-minute film"
+      />
+      {started ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            setStarted(true)
+            ref.current?.play().catch(() => {})
+          }}
+          className="group absolute inset-0 grid place-items-center bg-black/10 text-white transition-colors hover:bg-black/20"
+          aria-label="Play the film: Snug & Knot in-house manufacturing (1 minute, with sound)"
+        >
+          <span className="flex items-center gap-4">
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-ivory/90 text-ink transition-transform duration-500 group-hover:scale-105 md:h-20 md:w-20">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M7 4.5v15l13-7.5z" />
+              </svg>
+            </span>
+            <span className="hidden text-left sm:block">
+              <span className="block text-[0.7rem] font-medium uppercase tracking-[0.22em] text-white/80">Watch · 1 min</span>
+              <span className="mt-1 block font-serif text-[1.6rem] leading-none">Inside our workshop</span>
+            </span>
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+export default function AboutView({ storeName, departments }: { storeName: string; departments: Department[] }) {
   return (
     <>
-      {/* About Snug & Knot: the idea, beside the studio photograph. */}
-      <section data-nav-theme="light" className="relative overflow-hidden bg-ivory pb-20 pt-[calc(var(--nav-h)+var(--announce-h,0px)+2.5rem)] text-ink md:pb-28">
-        <div className="container-wide grid items-center gap-12 lg:grid-cols-12 lg:gap-6">
-          <div className="order-2 lg:order-1 lg:col-span-6 lg:pr-10">
-            <Eyebrow className="sk-rise text-ink/70">About Snug &amp; Knot</Eyebrow>
-            <h1 className="sk-rise mt-4 font-serif text-[clamp(2.8rem,6vw,5.5rem)] font-normal leading-[1.0] tracking-[-0.01em] [animation-delay:120ms]">
-              A modern expression of <em>personal style</em>
-            </h1>
-            <div className="sk-rise mt-8 max-w-lg space-y-5 leading-relaxed text-ink/75 [animation-delay:220ms]">
-              <p className="text-[1.05rem] md:text-lg">
-                Snug &amp; Knot is a contemporary fashion brand built around a simple idea: <strong className="font-medium text-ink">style should feel effortless, personal, and enduring.</strong>
-              </p>
-              <p>We create thoughtfully designed pieces for the modern wardrobe, bringing together clothing, denim, footwear, and accessories under one distinct point of view.</p>
-              <p className="text-stone">
-                Our approach is rooted in considered design. We pay attention to silhouette, proportion, fabric, texture, colour, and the details that give every piece its character. Each collection is developed to feel
-                relevant today while remaining easy to wear beyond a single season.
-              </p>
-            </div>
-            <div className="sk-rise mt-9 [animation-delay:320ms]">
-              <ButtonLink href="/shop" size="lg" arrow>
-                Shop the collection
-              </ButtonLink>
-            </div>
-          </div>
-
-          <div className="sk-rise order-1 lg:order-2 lg:col-span-5 lg:col-start-8 [animation-delay:160ms]">
-            <figure className="relative mx-auto aspect-[4/5] max-w-md overflow-hidden bg-parchment shadow-[0_40px_80px_-45px_rgba(22,16,14,0.55)] ring-1 ring-ink/5 lg:max-w-none">
-              <Image src="/images/about/about-hero.png" alt={`In the ${storeName} studio`} fill priority sizes="(min-width:1024px) 40vw, 90vw" className="object-cover object-[50%_40%]" />
-            </figure>
+      {/* Beyond fashion. Rooted in craft. The knitting floor behind the opening lines. */}
+      <section data-nav-theme="dark" className="relative flex min-h-[min(92svh,820px)] items-end overflow-hidden bg-ink pt-nav text-white">
+        <div className="sk-slow-zoom absolute inset-0">
+          <Image src="/images/about/knitting-floor.jpg" alt={`The knitting floor of the ${storeName} workshop in India`} fill priority sizes="100vw" className="object-cover object-[50%_45%]" />
+        </div>
+        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/20 md:bg-gradient-to-r md:from-black/70 md:via-black/35 md:to-black/5" />
+        <div className="container-wide relative pb-16 md:pb-24">
+          <Eyebrow className="sk-rise text-white/80">Our story · Snug &amp; Knot</Eyebrow>
+          <h1 className="sk-rise mt-5 max-w-3xl font-serif text-[clamp(3rem,7.4vw,6.4rem)] font-normal leading-[0.96] tracking-[-0.01em] [animation-delay:120ms]">
+            Beyond fashion. <em>Rooted in craft.</em>
+          </h1>
+          <p className="sk-rise mt-6 max-w-lg leading-relaxed text-white/85 [animation-delay:220ms]">Contemporary clothing shaped by thoughtful design, considered materials and a deep understanding of craftsmanship.</p>
+          <div className="sk-rise mt-8 [animation-delay:300ms]">
+            <ButtonLink href="/collections" variant="light" arrow>
+              Explore our collections
+            </ButtonLink>
           </div>
         </div>
       </section>
 
-      {/* Designed by us. Made by us. The in-house manufacturing, with its one figure. */}
-      <section data-nav-theme="light" aria-labelledby="about-made" className="border-y border-ink/10 bg-bone text-ink">
-        <div className="container-wide grid gap-12 py-[clamp(3.5rem,7vw,6rem)] lg:grid-cols-12 lg:items-center">
-          <Reveal className="lg:col-span-4">
-            <p className="font-serif text-[clamp(5rem,11vw,9rem)] leading-[0.85] text-burgundy">
-              <Counter value={20} />
-            </p>
-            <p className="mt-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-stone">Years of experience in garment manufacturing</p>
-          </Reveal>
-          <Reveal delay={0.1} className="lg:col-span-7 lg:col-start-6">
-            <Eyebrow>From the beginning</Eyebrow>
-            <h2 id="about-made" className="mt-4 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.02]">
-              Designed by us. <em>Made by us.</em>
+      {/* 01 / Our story. */}
+      <section aria-labelledby="about-story" className="section-pad bg-ivory text-ink">
+        <div className="container-wide grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-[10%]">
+          <Reveal>
+            <Eyebrow>01 / Our story</Eyebrow>
+            <h2 id="about-story" className="mt-5 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.04]">
+              A foundation in craftsmanship. <em>A vision for modern fashion.</em>
             </h2>
-            <div className="mt-7 max-w-2xl space-y-4 leading-relaxed text-ink/75">
-              <p>From the beginning, we wanted a closer relationship with the way our products are made.</p>
-              <p>
-                Our garments are manufactured in-house through our own manufacturing setup, backed by <strong className="font-medium text-ink">20 years of experience in garment manufacturing</strong>. This allows us to stay
-                closely involved throughout development, production, and finishing.
-              </p>
-              <p>From construction and fit to materials and final finishing, we maintain close control over the details that define the finished garment.</p>
-            </div>
-            <p className="mt-8 border-l-2 border-burgundy pl-5 font-serif text-[clamp(1.35rem,2.2vw,1.8rem)] leading-snug">For us, manufacturing isn&rsquo;t simply a production step. It is part of the design itself.</p>
+          </Reveal>
+          <Reveal delay={0.1} className="max-w-2xl space-y-5 leading-relaxed text-ink/70 lg:pt-10">
+            <p className="text-[1.05rem] text-ink/85">At Snug &amp; Knot, our story begins with an understanding of how clothing is made.</p>
+            <p>Rooted in over 20 years of garment-making experience, our foundation is built on an appreciation for materials, construction and the craftsmanship behind every garment.</p>
+            <p>
+              We bring this experience into a contemporary fashion identity, combining manufacturing knowledge with a fresh perspective on everyday style. Our vision is to create thoughtfully developed pieces that feel relevant beyond
+              seasons.
+            </p>
+            <p className="pt-2 font-serif text-[1.5rem] italic text-ink">Woven with intention.</p>
           </Reveal>
         </div>
       </section>
 
-      {/* Designed with intention: the four simple elements. */}
-      <section data-nav-theme="light" aria-labelledby="about-intention" className="section-pad bg-ivory text-ink">
+      {/* 02 / Our manufacturing: the machine floor on film, beside the text, and the figures under them. */}
+      <section aria-labelledby="about-made" className="bg-bone text-ink">
+        <div className="grid lg:grid-cols-2">
+          <div className="relative min-h-[420px] overflow-hidden bg-parchment lg:min-h-[680px]">
+            <Loop src="/videos/about/floor.mp4" poster="/images/about/floor-poster.jpg" label="Our knitting floor" />
+          </div>
+          <div className="flex flex-col justify-center px-gutter py-16 md:px-[clamp(2.5rem,7vw,7rem)] lg:py-24">
+            <Reveal>
+              <Eyebrow>02 / Our manufacturing</Eyebrow>
+              <h2 id="about-made" className="mt-5 font-serif text-[clamp(2.3rem,4.4vw,3.8rem)] font-normal leading-[1.04]">
+                Made with knowledge. <em>Built on experience.</em>
+              </h2>
+              <div className="mt-7 max-w-xl space-y-4 leading-relaxed text-ink/70">
+                <p>At the heart of Snug &amp; Knot is our own garment manufacturing setup in India. Our manufacturing roots keep us closely connected to product development and production.</p>
+                <p>
+                  Our facility is equipped with <strong className="font-medium text-ink">23 computerized flat-knitting machines</strong>, with capabilities across 7 GG, 12 GG and 14 GG gauges. Our in-house capabilities include
+                  knitting, stitching, linking and pressing.
+                </p>
+                <p>Our experience also extends to knitted home textiles, including throws, blankets and cushion covers. We believe understanding the making process helps us make more considered product decisions.</p>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+        <div className="container-wide border-t border-ink/10">
+          <RevealGroup className="grid grid-cols-2 gap-px lg:grid-cols-4">
+            {STATS.map((s) => (
+              <RevealItem key={s.label} className="py-10 pr-6 md:py-14">
+                <p className="font-serif text-[clamp(3rem,6vw,4.8rem)] leading-none text-burgundy">
+                  <Counter value={s.value} />
+                  {s.suffix}
+                </p>
+                <p className="mt-3 max-w-[14rem] text-[0.72rem] font-medium uppercase leading-relaxed tracking-[0.16em] text-stone">{s.label}</p>
+              </RevealItem>
+            ))}
+          </RevealGroup>
+        </div>
+      </section>
+
+      {/* Our capabilities: the four crafts in house. */}
+      <section aria-labelledby="about-capabilities" className="section-pad bg-ivory text-ink">
         <div className="container-wide">
-          <div className="grid gap-6 md:grid-cols-12 md:items-end">
-            <Reveal className="md:col-span-7">
-              <Eyebrow>Our approach</Eyebrow>
-              <h2 id="about-intention" className="mt-4 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.02]">
-                Designed with <em>intention</em>
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <Eyebrow>Our capabilities</Eyebrow>
+            <h2 id="about-capabilities" className="mt-5 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.04]">
+              The craft behind <em>the product.</em>
+            </h2>
+            <p className="mt-5 leading-relaxed text-stone">A connected understanding of garment construction — from knitted structures to the finishing details.</p>
+          </Reveal>
+          <RevealGroup className="mt-14 grid gap-px border border-ink/10 bg-ink/10 sm:grid-cols-2 lg:grid-cols-4">
+            {CAPABILITIES.map((c, i) => (
+              <RevealItem key={c.title} className="bg-ivory p-7 md:p-9">
+                <p className="font-serif text-[1.6rem] italic text-ink/35">{String(i + 1).padStart(2, '0')}</p>
+                <h3 className="mt-8 text-[0.78rem] font-medium uppercase tracking-[0.18em]">{c.title}</h3>
+                <p className="mt-3 text-[0.92rem] leading-relaxed text-stone">{c.body}</p>
+              </RevealItem>
+            ))}
+          </RevealGroup>
+        </div>
+      </section>
+
+      {/* The film: a minute inside the workshop. */}
+      <section aria-label="Inside our workshop" className="bg-ivory pb-[clamp(4rem,8vw,7rem)] text-ink">
+        <div className="container-wide">
+          <Reveal>
+            <Film />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* The workshop, step by step (the section that used to be on the home page). */}
+      <Workshop />
+
+      {/* 03 / The process: from concept to creation. */}
+      <section aria-labelledby="about-process" className="section-pad bg-ivory text-ink">
+        <div className="container-wide">
+          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end md:gap-16">
+            <Reveal>
+              <Eyebrow>03 / The process</Eyebrow>
+              <h2 id="about-process" className="mt-5 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.04]">
+                From concept <em>to creation.</em>
               </h2>
             </Reveal>
-            <Reveal delay={0.1} className="md:col-span-4 md:col-start-9">
-              <p className="text-stone">We believe great design doesn&rsquo;t need to be excessive.</p>
+            <Reveal delay={0.1}>
+              <p className="max-w-sm leading-relaxed text-stone">Every stage contributes to the character of a finished piece. We stay attentive to the choices and details that shape the product.</p>
             </Reveal>
           </div>
-          <RevealGroup className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {INTENTION.map((line, i) => (
-              <RevealItem key={line} className="border-t border-ink/15 pt-6">
-                <p className="font-mono text-xs text-burgundy">{String(i + 1).padStart(2, '0')}</p>
-                <p className="mt-5 font-serif text-[1.75rem] font-normal leading-[1.1]">{line}</p>
-              </RevealItem>
+          <ol className="mt-14 grid border-ink/15 md:grid-cols-5 md:border-t">
+            {PROCESS.map((s, i) => (
+              <li key={s.title} className="relative border-l border-ink/15 pb-9 pl-7 md:border-l-0 md:pb-0 md:pl-0 md:pr-6 md:pt-8">
+                <Reveal delay={i * 0.07}>
+                  <span aria-hidden className="absolute -left-[5px] top-1 h-[9px] w-[9px] rounded-full bg-ink md:-top-[5px] md:left-0" />
+                  <p className="font-serif text-[1.4rem] italic text-ink/40">{String(i + 1).padStart(2, '0')}</p>
+                  <h3 className="mt-3 text-[0.76rem] font-medium uppercase tracking-[0.16em]">{s.title}</h3>
+                  <p className="mt-2 text-[0.9rem] leading-relaxed text-stone">{s.body}</p>
+                </Reveal>
+              </li>
             ))}
-          </RevealGroup>
-          <Reveal className="mt-14">
-            <p className="max-w-2xl text-[1.05rem] leading-relaxed text-ink/75">It is often the simplest elements, when done well, that create the strongest pieces.</p>
-          </Reveal>
+          </ol>
         </div>
       </section>
 
-      {/* The aesthetic, and quality in the details, side by side. */}
-      <section data-nav-theme="light" aria-label="Aesthetic and quality" className="bg-ivory pb-[clamp(4rem,8vw,7rem)] text-ink">
-        <div className="container-wide grid gap-14 border-t border-ink/10 pt-[clamp(3.5rem,7vw,6rem)] lg:grid-cols-2 lg:gap-20">
+      {/* 04 / Responsible sourcing, with its disclaimer word for word. */}
+      <section aria-labelledby="about-sourcing" className="section-pad bg-bone text-ink">
+        <div className="container-wide">
+          <Reveal className="max-w-3xl">
+            <Eyebrow>04 / Responsible sourcing</Eyebrow>
+            <h2 id="about-sourcing" className="mt-5 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.04]">
+              Better materials. <em>More considered choices.</em>
+            </h2>
+            <p className="mt-6 leading-relaxed text-ink/70">
+              We believe responsible fashion begins long before a finished garment reaches your wardrobe. The materials we select and the partners we work with matter. We aim to build sourcing relationships that value material
+              integrity, supply-chain transparency and recognised industry standards.
+            </p>
+          </Reveal>
+          <RevealGroup className="mt-12 grid gap-3 md:grid-cols-2">
+            {STANDARDS.map((s) => (
+              <RevealItem key={s.code}>
+                <Tilt max={2.5} className="h-full">
+                  <article className="h-full border border-ink/10 bg-ivory p-7 md:p-9">
+                    <p className="font-serif text-[1.9rem] leading-none tracking-[0.02em]">{s.code}</p>
+                    <h3 className="mt-3 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-stone">{s.title}</h3>
+                    <p className="mt-4 text-[0.92rem] leading-relaxed text-ink/70">{s.body}</p>
+                  </article>
+                </Tilt>
+              </RevealItem>
+            ))}
+          </RevealGroup>
           <Reveal>
-            <Eyebrow>Modern and timeless</Eyebrow>
-            <h2 className="mt-4 font-serif text-[clamp(2rem,3.6vw,3.1rem)] font-normal leading-[1.05]">
-              The Snug &amp; Knot <em>aesthetic</em>
-            </h2>
-            <div className="mt-6 space-y-4 leading-relaxed text-ink/75">
-              <p>
-                Our aesthetic sits between <strong className="font-medium text-ink">modern and timeless</strong>.
-              </p>
-              <p>
-                We take inspiration from contemporary fashion while keeping our designs wearable, versatile, and refined. Our collections are designed to work together, allowing individual pieces to move effortlessly from
-                everyday dressing to more considered occasions.
-              </p>
-              <p>From everyday essentials to statement pieces, every category is developed with the same attention to design, quality, and detail.</p>
-            </div>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <Eyebrow>How it feels to wear</Eyebrow>
-            <h2 className="mt-4 font-serif text-[clamp(2rem,3.6vw,3.1rem)] font-normal leading-[1.05]">
-              Quality in the <em>details</em>
-            </h2>
-            <div className="mt-6 space-y-4 leading-relaxed text-ink/75">
-              <p>For us, quality isn&rsquo;t simply about how something looks when it&rsquo;s new.</p>
-              <p>
-                It&rsquo;s about how it feels to wear &mdash; the hand of the fabric, the fall of a garment, the precision of a silhouette, the strength of a construction, and the finish of every detail.
-              </p>
-              <p>Our own manufacturing setup allows us to remain closely involved in these details throughout the making process.</p>
-            </div>
+            <p className="mt-6 border-l-2 border-stone/60 bg-parchment/70 px-5 py-4 text-[0.82rem] leading-relaxed text-ink/70">
+              Our own manufacturing facility is not represented as certified under these programmes. Any product-level sourcing or certification claim will be made only where the relevant supplier credentials, product scope and supporting
+              transaction documentation have been verified. SEDEX membership and SMETA assessments are not product certifications.
+            </p>
           </Reveal>
         </div>
       </section>
 
-      {/* Beyond trends, on the one dark band of the page. */}
-      <section data-nav-theme="dark" aria-labelledby="about-trends" className="section-pad bg-ink text-bone">
-        <div className="container-wide">
-          <Reveal className="mx-auto max-w-4xl text-center">
-            <Eyebrow className="text-bone/60">Beyond trends</Eyebrow>
-            <h2 id="about-trends" className="mt-5 font-serif text-[clamp(2.4rem,5vw,4.6rem)] font-normal leading-[1.04]">
-              Fashion is constantly changing. <em className="text-bone/75">Personal style doesn&rsquo;t have to.</em>
-            </h2>
-            <div className="mx-auto mt-8 max-w-2xl space-y-4 leading-relaxed text-bone/65">
-              <p>We don&rsquo;t design simply to follow what&rsquo;s popular today. Instead, we take inspiration from contemporary fashion and interpret it through our own perspective.</p>
-              <p className="text-bone/85">The result is a wardrobe that feels current without feeling temporary.</p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Our vision, and the principles it keeps to. */}
-      <section data-nav-theme="light" aria-labelledby="about-vision" className="section-pad bg-ivory text-ink">
-        <div className="container-wide grid gap-12 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
-            <Eyebrow>As we grow</Eyebrow>
-            <h2 id="about-vision" className="mt-4 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.02]">
-              Our <em>vision</em>
-            </h2>
-            <div className="mt-7 space-y-4 leading-relaxed text-ink/75">
-              <p>
-                Snug &amp; Knot is being built as a complete fashion destination &mdash; bringing together <strong className="font-medium text-ink">clothing, denim, footwear, accessories, and more</strong> under one
-                evolving identity.
+      {/* 05 / Quality & craftsmanship: the machine aisle beside the list. */}
+      <section aria-labelledby="about-quality" className="bg-ivory text-ink">
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="relative min-h-[460px] overflow-hidden bg-parchment lg:min-h-[640px]">
+            <Image src="/images/about/knitting-aisle.jpg" alt="An aisle of flat-knitting machines in our workshop" fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover object-[50%_40%]" />
+          </div>
+          <div className="flex flex-col justify-center px-gutter py-16 md:px-[clamp(2.5rem,6vw,6rem)] lg:py-24">
+            <Reveal>
+              <Eyebrow>05 / Quality &amp; craftsmanship</Eyebrow>
+              <h2 id="about-quality" className="mt-5 font-serif text-[clamp(2.3rem,4.4vw,3.8rem)] font-normal leading-[1.04]">
+                Quality is in <em>the details.</em>
+              </h2>
+              <p className="mt-6 max-w-lg leading-relaxed text-ink/70">
+                We believe the character of a garment lies in the feel of its material, the precision of its construction, the balance of its proportions and the attention given to finishing.
               </p>
-              <p>As we grow, our collections will continue to expand across categories while staying true to the same principles:</p>
-            </div>
-          </Reveal>
-          <RevealGroup className="grid content-start gap-px self-end overflow-hidden border border-ink/10 bg-ink/10 sm:grid-cols-2 lg:col-span-6 lg:col-start-7">
-            {PRINCIPLES.map((p, i) => (
-              <RevealItem key={p} className="flex items-baseline gap-4 bg-ivory p-6 md:p-7">
-                <span className="font-mono text-xs text-burgundy">{String(i + 1).padStart(2, '0')}</span>
-                <span className="font-serif text-[1.45rem] leading-tight">{p}</span>
-              </RevealItem>
-            ))}
-          </RevealGroup>
+              <ul className="mt-7 max-w-lg border-t border-ink/10">
+                {QUALITY.map((q) => (
+                  <li key={q} className="flex items-center gap-4 border-b border-ink/10 py-3.5 text-[0.92rem]">
+                    <span aria-hidden className="h-[5px] w-[5px] rotate-45 bg-burgundy/70" />
+                    {q}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* The brand line, and the invitation. */}
-      <section data-nav-theme="light" aria-labelledby="about-close" className="bg-ivory pb-[clamp(4.5rem,9vw,8rem)] text-ink">
-        <div className="container-wide">
-          <Reveal className="border border-ink/10 bg-bone px-6 py-16 text-center md:px-16 md:py-24">
-            <p className="mx-auto max-w-2xl leading-relaxed text-stone">We are not here to define how you should dress.</p>
-            <p className="mx-auto mt-2 max-w-2xl text-[1.1rem] font-medium leading-relaxed">We are here to create pieces that help you define your own style.</p>
-            <Eyebrow className="mt-12 text-ink/70">Snug &amp; Knot</Eyebrow>
-            <h2 id="about-close" className="mx-auto mt-4 max-w-3xl font-serif text-[clamp(2.4rem,5vw,4.5rem)] font-normal leading-[1.02]">
-              Contemporary fashion, <em>distinctly yours.</em>
+      {/* 06 / Our collections: the departments that are open. */}
+      {departments.length ? (
+        <section aria-labelledby="about-collections" className="section-pad bg-ivory text-ink">
+          <div className="container-wide">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <Eyebrow>06 / Our collections</Eyebrow>
+              <h2 id="about-collections" className="mt-5 font-serif text-[clamp(2.3rem,4.6vw,4rem)] font-normal leading-[1.04]">
+                One philosophy. <em>Different expressions.</em>
+              </h2>
+              <p className="mt-5 leading-relaxed text-stone">Contemporary style, comfort and thoughtful design across collections for different stages of life.</p>
+            </Reveal>
+            <RevealGroup className={`mt-12 grid gap-3 ${departments.length === 3 ? 'md:grid-cols-3' : departments.length === 2 ? 'md:grid-cols-2' : ''}`}>
+              {departments.map((d) => (
+                <RevealItem key={d}>
+                  <Tilt>
+                    <Link href={`/shop/${d}`} className="group relative block aspect-[4/5] overflow-hidden bg-parchment text-white">
+                      <Image src={DEPARTMENT_IMAGES[d]} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+                      <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
+                      <span className="absolute inset-x-0 bottom-0 p-6 md:p-8">
+                        <span className="block font-serif text-[clamp(2.2rem,3.6vw,3rem)] leading-none">{DEPARTMENT_TITLES[d]}</span>
+                        <span className="mt-3 inline-flex items-center gap-2 border-b border-white/80 pb-1 text-[0.68rem] font-medium uppercase tracking-[0.18em]">
+                          Explore collection <span aria-hidden>↗</span>
+                        </span>
+                      </span>
+                    </Link>
+                  </Tilt>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Our vision, on the one dark band: the knitting row behind it. */}
+      <section data-nav-theme="dark" aria-labelledby="about-vision" className="relative overflow-hidden bg-ink text-white">
+        <Image src="/images/about/knitting-row.jpg" alt="" fill sizes="100vw" className="object-cover opacity-35" />
+        <div className="container-wide relative py-[clamp(5rem,11vw,9rem)]">
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <Eyebrow className="text-white/70">Our vision</Eyebrow>
+            <h2 id="about-vision" className="mt-5 font-serif text-[clamp(2.6rem,5.6vw,5rem)] font-normal leading-[1.02]">
+              Creating with purpose. <em className="text-white/80">Evolving with time.</em>
             </h2>
-            <p className="mx-auto mt-6 max-w-xl leading-relaxed text-stone">Designed with intention. Made with care. Rooted in craftsmanship.</p>
-            <div className="mt-9 flex justify-center">
-              <ButtonLink href="/shop" size="lg" arrow>
-                Shop the collection
-              </ButtonLink>
-            </div>
+            <p className="mx-auto mt-7 max-w-2xl leading-relaxed text-white/80">
+              We are building Snug &amp; Knot with a belief that fashion should bring together creativity, craftsmanship and meaningful choices. Our journey is an ongoing exploration of thoughtful design, materials and modern
+              manufacturing.
+            </p>
           </Reveal>
         </div>
+      </section>
+
+      {/* The closing line, and the invitation. */}
+      <section aria-labelledby="about-close" className="bg-bone px-gutter py-[clamp(4.5rem,9vw,8rem)] text-center text-ink">
+        <Reveal className="mx-auto max-w-3xl">
+          <Eyebrow>Snug &amp; Knot</Eyebrow>
+          <h2 id="about-close" className="mt-5 font-serif text-[clamp(2.6rem,5.6vw,5rem)] font-normal leading-[1.02]">
+            Designed by us. <em>Made by us.</em>
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl leading-relaxed text-ink/70">
+            From our manufacturing roots in India to wardrobes around the world, every step of our journey is guided by an appreciation for design, craftsmanship and quality.
+          </p>
+          <p className="mt-8 text-[0.8rem] font-medium uppercase tracking-[0.24em]">Woven with intention</p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/shop" size="lg" arrow>
+              Discover the collection
+            </ButtonLink>
+            <ButtonLink href="/contact" size="lg" variant="outline">
+              Get in touch
+            </ButtonLink>
+          </div>
+        </Reveal>
       </section>
     </>
   )

@@ -1,5 +1,5 @@
 import type { SiteSettings } from '@/types/commerce'
-import { deliveryText, refundText, returnShippingText } from '@/lib/policy'
+import { deliveryText, refundText, returnShippingText, returnWindowSpan } from '@/lib/policy'
 
 export interface LegalSection {
   id: string
@@ -120,7 +120,7 @@ export function termsSections({ store, commerce }: Pick<SiteSettings, 'store' | 
       id: 'shipping',
       title: 'Shipping and returns',
       body: [
-        `Our shipping and returns policy is part of these terms. ${deliveryText(commerce)} Returns are accepted within ${commerce.returnWindowDays} days of delivery.`.replace(/\s+/g, ' '),
+        `Our shipping and returns policy is part of these terms. ${deliveryText(commerce)} Returns are accepted within ${returnWindowSpan(commerce.returnWindowDays)} of delivery.`.replace(/\s+/g, ' '),
         `${refundText(commerce)} ${returnShippingText(commerce)}`,
         'We are not responsible for delays caused by carriers, customs or events outside our control.',
       ],

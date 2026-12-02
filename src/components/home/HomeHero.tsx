@@ -4,7 +4,22 @@ import { accent, plain } from '@/lib/accent'
 import { cn } from '@/lib/format'
 import { ButtonLink } from '@/components/kit/Button'
 import HeroCarousel, { type HeroSlideView } from './HeroCarousel'
+import HeroMarquee from './HeroMarquee'
 import type { HeroSlide, HomepageSettings } from '@/types/commerce'
+import type { Department } from '@/lib/categories'
+
+/**
+ * The hero's knitwear photographs, after the campaign photograph. Free stock photographs from
+ * Unsplash (Unsplash License: commercial use, no credit needed; sources in docs/photo-credits.md).
+ * They set the mood, so the copy speaks about the shop, not about the garments in the picture. A
+ * slide that points at a department falls back to the collections while that department is closed.
+ */
+const HERO_PHOTOS: { image: string; position: string; eyebrow: string; title: string; subtitle: string; cta: string; href: string; department?: Department }[] = [
+  { image: '/images/lookbook/hero-cream-collar.jpg', position: 'object-[50%_40%]', eyebrow: 'Knitwear · This season', title: 'Soft by *design*', subtitle: 'Knits made to be lived in', cta: 'Shop women', href: '/shop/women', department: 'women' },
+  { image: '/images/lookbook/hero-fence.jpg', position: 'object-[58%_0%]', eyebrow: 'For him', title: 'Easy layers, *every day*', subtitle: 'Knitted tees, jumpers and cardigans', cta: 'Shop men', href: '/shop/men', department: 'men' },
+  { image: '/images/lookbook/hero-hangers.jpg', position: 'object-[60%_45%]', eyebrow: 'Designed by us · Made by us', title: 'Made to *last*', subtitle: 'Knitted, linked and finished in our own workshop', cta: 'Our story', href: '/about' },
+  { image: '/images/lookbook/hero-stack.jpg', position: 'object-center', eyebrow: 'Men, women & kids', title: 'Knits for the *whole family*', subtitle: 'Pieces for every age', cta: 'See the collections', href: '/collections' },
+]
 
 export interface HeroPanelView {
   label: string
@@ -23,10 +38,10 @@ export interface HeroPanelView {
  *
  * The only motion is the copy rising in, a slight zoom on hover and the slideshow's fade.
  */
-export default function HomeHero({ home, storeName, panels }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[] }) {
+export default function HomeHero({ home, storeName, panels, photos, departments }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; photos: boolean; departments: Department[] }) {
   const label = `${storeName}: ${plain(home.heroTitle)}`
   const extra = (home.heroSlides ?? []).filter((s) => s.image)
-  if (home.heroImage || extra.length) return <CampaignHero home={home} label={label} panels={panels} extra={extra} />
+  if (home.heroImage || extra.length || photos) return <CampaignHero home={home} label={label} panels={panels} extra={extra} photos={photos} departments={departments} />
 
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
@@ -42,6 +57,7 @@ export default function HomeHero({ home, storeName, panels }: { home: HomepageSe
           <Buttons home={home} />
         </div>
       </div>
+      <HeroMarquee />
     </section>
   )
 }
@@ -117,7 +133,7 @@ function SlideCopy({ eyebrow, title, subtitle, heading, children }: { eyebrow: s
  * over its lower left, and the departments that have a photograph as a row of tiles right under it.
  * A department without a photograph is a text link over the campaign instead.
  */
-function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[] }) {
+function CampaignHero({ home, label, panels, extra, photos, departments }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[]; photos: boolean; departments: Department[] }) {
   const tiles = panels.filter((p) => p.image)
   const links = panels.filter((p) => !p.image)
   const slides: HeroSlideView[] = []
@@ -143,6 +159,24 @@ function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; 
       ),
     })
   }
+  // The knitwear photographs (Admin → Settings → Home page → Hero photographs): right after the campaign photograph.
+  if (photos) {
+    for (const p of HERO_PHOTOS) {
+      const href = p.department && !departments.includes(p.department) ? '/collections' : p.href
+      slides.push({
+        image: p.image,
+        mobileImage: '',
+        position: p.position,
+        copy: (
+          <SlideCopy eyebrow={p.eyebrow} title={p.title} subtitle={p.subtitle} heading={slides.length ? 'h2' : 'h1'}>
+            <ButtonLink href={href} variant="light" arrow>
+              {href === p.href ? p.cta : 'See the collections'}
+            </ButtonLink>
+          </SlideCopy>
+        ),
+      })
+    }
+  }
   for (const s of extra) {
     slides.push({
       image: s.image,
@@ -164,8 +198,9 @@ function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; 
       <div className="relative h-[min(150vw,80svh)] overflow-hidden bg-parchment md:h-[calc(100svh-var(--nav-h)-var(--announce-h,0px))] md:min-h-[560px]">
         <HeroCarousel slides={slides} label={label} />
       </div>
+      <HeroMarquee />
       {tiles.length ? (
-        <div className="pt-[3px]">
+        <div>
           <Panels panels={tiles} className="aspect-[4/5] md:aspect-auto md:h-[min(46vw,88svh)]" />
         </div>
       ) : null}

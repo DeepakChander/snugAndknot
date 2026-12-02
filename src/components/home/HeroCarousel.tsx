@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from '@/components/kit/icons'
 import { cn } from '@/lib/format'
 import { useHydrated } from '@/hooks/use-hydrated'
@@ -15,6 +15,14 @@ export interface HeroSlideView {
   position: string
   /** The copy over the photograph (eyebrow, title, subtitle, buttons), rendered by the server. */
   copy: ReactNode
+  /**
+   * A short silent film instead of (over) the photograph: a wide cut for computers and a tall one for
+   * phones. `image` / `mobileImage` are then its first frames, shown until it plays and to anyone who
+   * asks for reduced motion.
+   */
+  video?: { wide: string; tall: string }
+  /** How long this banner stays, when it is not the usual six seconds (a film stays for its length). */
+  holdMs?: number
 }
 
 /** How long each banner stays, and the fade between two. */
@@ -47,11 +55,12 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
   const go = useCallback((to: number) => setIndex(((to % n) + n) % n), [n])
   const running = n > 1 && !paused && !hovering && !hidden && !reduced
 
+  const hold = slides[index]?.holdMs ?? HOLD_MS
   useEffect(() => {
     if (!running) return
-    const t = window.setTimeout(() => go(index + 1), HOLD_MS)
+    const t = window.setTimeout(() => go(index + 1), hold)
     return () => window.clearTimeout(t)
-  }, [running, index, go])
+  }, [running, index, go, hold])
 
   if (!n) return null
   const many = n > 1
@@ -106,9 +115,11 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
                   {s.mobileImage ? (
                     <Image src={s.mobileImage} alt="" fill priority={i === 0} sizes="100vw" className="object-cover md:hidden" unoptimized={s.mobileImage.startsWith('/api/media/')} />
                   ) : null}
+                  {s.video && !reduced ? <SlideFilm video={s.video} playing={active && !paused && !hidden} /> : null}
                 </>
               ) : null}
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent md:bg-gradient-to-tr md:from-black/45 md:via-transparent" />
+              {/* Darker towards the lower left, where the words sit, so white text reads on pale knitwear photographs too. */}
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent md:bg-gradient-to-tr md:from-black/60 md:via-black/15 md:to-transparent" />
               {/* The words leave quickly and arrive after the photograph has mostly faded in, so two titles never overlap. */}
               <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
                 {s.copy}
@@ -139,7 +150,7 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
                       <span
                         key={`${index}-${running}`}
                         className={cn('absolute inset-y-0 left-0 bg-white', running ? 'sk-hero-progress' : 'w-full')}
-                        style={running ? { animationDuration: `${HOLD_MS}ms` } : undefined}
+                        style={running ? { animationDuration: `${hold}ms` } : undefined}
                       />
                     ) : (
                       <span className="absolute inset-0 bg-white/0 transition-colors group-hover/dot:bg-white/60" />
@@ -177,5 +188,49 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
         </div>
       ) : null}
     </div>
+  )
+}
+
+const WIDE = '(min-width: 768px)'
+const subscribeWide = (onChange: () => void) => {
+  const mq = window.matchMedia(WIDE)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
+/**
+ * The film of a banner: the cut that suits the screen (it changes if the window crosses the line),
+ * silent and looping, playing only while its banner is the one shown. Nothing is fetched on the
+ * server render; the first frame (the banner's photograph) stays underneath until it can play.
+ */
+function SlideFilm({ video, playing }: { video: { wide: string; tall: string }; playing: boolean }) {
+  const wide = useSyncExternalStore<boolean | null>(subscribeWide, () => window.matchMedia(WIDE).matches, () => null)
+  if (wide === null) return null
+  return <Film key={wide ? 'wide' : 'tall'} src={wide ? video.wide : video.tall} playing={playing} />
+}
+
+/** One cut of the film, fading in over its first frame once it can play, so there is never a black flash. */
+function Film({ src, playing }: { src: string; playing: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (playing) el.play().catch(() => {})
+    else el.pause()
+  }, [playing])
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      autoPlay={playing}
+      preload="auto"
+      aria-hidden
+      onCanPlay={() => setReady(true)}
+      className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-700', ready ? 'opacity-100' : 'opacity-0')}
+    />
   )
 }

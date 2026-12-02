@@ -6,6 +6,16 @@ import type { CommerceSettings } from '@/types/commerce'
  */
 type Terms = Pick<CommerceSettings, 'deliveryEstimate' | 'refundDays' | 'freeReturns' | 'returnWindowDays' | 'codEnabled' | 'onlinePaymentsEnabled'>
 
+/** The return window as a label: "30-day", or "24-hour" when it is one day (the December policy's 24-hour request window). */
+export function returnWindowLabel(days: number): string {
+  return days === 1 ? '24-hour' : `${days}-day`
+}
+
+/** "30 days" or, for a one-day window, "24 hours". */
+export function returnWindowSpan(days: number): string {
+  return days === 1 ? '24 hours' : `${days} days`
+}
+
 /** "Orders arrive in 3–7 working days." or '' when the owner has not set an estimate. */
 export function deliveryText(c: Pick<Terms, 'deliveryEstimate'>): string {
   const est = c.deliveryEstimate?.trim()
