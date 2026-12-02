@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { animate, useInView, useReducedMotion } from 'motion/react'
 import Reveal, { RevealGroup, RevealItem } from '@/components/motion/Reveal'
 import Tilt from '@/components/motion/Tilt'
@@ -12,7 +12,7 @@ import { DEPARTMENT_TITLES, type Department } from '@/lib/categories'
 /*
  * Our story, built on the owner's About text: the clothing brand first (the opening and the story),
  * then how a piece comes together (the process), and only then the manufacturing in India behind
- * it, its figures and capabilities, followed by responsible sourcing (with its disclaimer, word for
+ * it, its figures, capabilities and the one-minute workshop film, followed by responsible sourcing (with its disclaimer, word for
  * word), quality, the departments, the vision and the closing line. The opening, manufacturing and
  * quality photographs are free Unsplash photographs (docs/photo-credits.md); the vision band is
  * from the workshop. Calm motion: copy rising in, a slow zoom on the opening photograph, figures
@@ -101,6 +101,52 @@ function Counter({ value }: { value: number }) {
 
 function Eyebrow({ children, className = 'text-stone' }: { children: React.ReactNode; className?: string }) {
   return <p className={`text-[0.7rem] font-medium uppercase tracking-[0.26em] md:text-[0.74rem] ${className}`}>{children}</p>
+}
+
+/**
+ * The one-minute workshop film, with sound. Nothing loads until it is asked for: the first frame
+ * and a play button, then the browser's own controls.
+ */
+function Film() {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [started, setStarted] = useState(false)
+  return (
+    <div className="relative aspect-video overflow-hidden bg-ink">
+      <video
+        ref={ref}
+        src="/videos/about/film.mp4"
+        poster="/images/about/film-poster.jpg"
+        preload="none"
+        playsInline
+        controls={started}
+        className="absolute inset-0 h-full w-full object-cover"
+        aria-label="Snug & Knot in-house manufacturing, a one-minute film"
+      />
+      {started ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            setStarted(true)
+            ref.current?.play().catch(() => {})
+          }}
+          className="group absolute inset-0 grid place-items-center bg-black/10 text-white transition-colors hover:bg-black/20"
+          aria-label="Play the film: Snug & Knot in-house manufacturing (1 minute, with sound)"
+        >
+          <span className="flex items-center gap-4">
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-ivory/90 text-ink transition-transform duration-500 group-hover:scale-105 md:h-20 md:w-20">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M7 4.5v15l13-7.5z" />
+              </svg>
+            </span>
+            <span className="hidden text-left sm:block">
+              <span className="block text-[0.7rem] font-medium uppercase tracking-[0.22em] text-white/80">Watch · 1 min</span>
+              <span className="mt-1 block font-serif text-[1.6rem] leading-none">Inside our workshop</span>
+            </span>
+          </span>
+        </button>
+      )}
+    </div>
+  )
 }
 
 export default function AboutView({ storeName, departments }: { storeName: string; departments: Department[] }) {
@@ -239,6 +285,15 @@ export default function AboutView({ storeName, departments }: { storeName: strin
               </RevealItem>
             ))}
           </RevealGroup>
+        </div>
+      </section>
+
+      {/* The film: a minute inside the workshop. */}
+      <section aria-label="Inside our workshop" className="bg-ivory pb-[clamp(4rem,8vw,7rem)] text-ink">
+        <div className="container-wide">
+          <Reveal>
+            <Film />
+          </Reveal>
         </div>
       </section>
 

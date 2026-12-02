@@ -629,7 +629,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('…with the LinkedIn page in the footer', homeHtml.includes('https://www.linkedin.com/company/snug-and-knot/'), null)
   const aboutHtml = new TextDecoder().decode((await anon.get('/about')).data)
   check('About opens on the clothing brand, the story before the manufacturing', aboutHtml.includes('Everyday clothing') && aboutHtml.indexOf('id="about-story"') < aboutHtml.indexOf('id="about-made"'), null)
-  check('…without the workshop film or the step-by-step workshop section', !aboutHtml.includes('id="workshop-title"') && !aboutHtml.includes('/videos/about/'), null)
+  check('…with the one-minute workshop film after the manufacturing, and no step-by-step workshop section', aboutHtml.includes('/videos/about/film.mp4') && aboutHtml.indexOf('id="about-made"') < aboutHtml.indexOf('/videos/about/film.mp4') && !aboutHtml.includes('id="workshop-title"'), null)
   const sections = settings.homepage.sections ?? {}
   const hideNewIn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, sections: { ...sections, newIn: false } } })
   check('admin hides the New in section → 200', hideNewIn.status === 200 && hideNewIn.data.value?.sections?.newIn === false, hideNewIn.data)
