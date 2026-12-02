@@ -21,6 +21,14 @@ const HERO_PHOTOS: { image: string; position: string; eyebrow: string; title: st
   { image: '/images/lookbook/hero-stack.jpg', position: 'object-center', eyebrow: 'Men, women & kids', title: 'Knits for the *whole family*', subtitle: 'Pieces for every age', cta: 'See the collections', href: '/collections' },
 ]
 
+/**
+ * The campaign photograph: a girl and a boy on a plain studio backdrop (Unsplash, see
+ * docs/photo-credits.md), widened with the same backdrop on the left so the words sit on calm grey,
+ * with a tall cut for phones. A store still pointing at the earlier campaign photograph gets this one.
+ */
+const CAMPAIGN = { image: '/images/hero/hero-girl-boy.jpg', mobile: '/images/hero/hero-girl-boy-tall.jpg' }
+const RETIRED_CAMPAIGN = '/images/hero/campaign.webp'
+
 export interface HeroPanelView {
   label: string
   href: string
@@ -138,11 +146,12 @@ function CampaignHero({ home, label, panels, extra, photos, departments }: { hom
   const links = panels.filter((p) => !p.image)
   const slides: HeroSlideView[] = []
   if (home.heroImage) {
+    const kids = home.heroImage === CAMPAIGN.image || home.heroImage === RETIRED_CAMPAIGN
     slides.push({
-      image: home.heroImage,
-      mobileImage: '',
+      image: kids ? CAMPAIGN.image : home.heroImage,
+      mobileImage: kids ? CAMPAIGN.mobile : '',
       // People sit in the right half of a campaign photograph (see the hint in the admin), so a phone keeps them in view.
-      position: 'object-[74%_30%] md:object-[50%_30%]',
+      position: kids ? 'object-center md:object-[100%_50%]' : 'object-[74%_30%] md:object-[50%_30%]',
       copy: (
         <SlideCopy eyebrow={home.heroEyebrow} title={home.heroTitle} subtitle={home.heroSubtitle} heading="h1">
           <Buttons home={home} light />

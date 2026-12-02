@@ -7,7 +7,7 @@ import { DEPARTMENT_TITLES, openDepartments } from '@/lib/categories'
 import NewsletterForm from './NewsletterForm'
 import CurrencySwitcher from './CurrencySwitcher'
 import MarketplaceStrip from './MarketplaceStrip'
-import { ArrowUp, InstagramIcon, MailIcon, PhoneIcon, PinterestIcon, TiktokIcon, XIcon } from '@/components/kit/icons'
+import { ArrowUp, InstagramIcon, LinkedinIcon, MailIcon, PhoneIcon, PinterestIcon, TiktokIcon, XIcon } from '@/components/kit/icons'
 
 /**
  * What Razorpay checkout takes: cards (Visa, Mastercard, RuPay), UPI (Google Pay, PhonePe, Paytm and
@@ -78,6 +78,7 @@ export default function Footer() {
     { href: store.social.pinterest, label: 'Pinterest', Icon: PinterestIcon },
     { href: store.social.tiktok, label: 'TikTok', Icon: TiktokIcon },
     { href: store.social.twitter, label: 'X', Icon: XIcon },
+    { href: store.social.linkedin, label: 'LinkedIn', Icon: LinkedinIcon },
   ].filter((s) => s.href)
   // The ways checkout takes payment right now: Razorpay's methods while it is live, cash on delivery while it is on.
   // A brand's own mark where there is one (public/images/payments), else its name.
