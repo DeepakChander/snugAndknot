@@ -479,6 +479,8 @@ export const settingsSchemas = {
       pinterest: httpsUrl,
       tiktok: httpsUrl,
       twitter: httpsUrl,
+      // Added later: optional, so a save from an older admin page still passes (saveSettings fills in the default).
+      linkedin: httpsUrl.optional(),
     }),
     // Optional: a save without it keeps every department open (saveSettings fills in defaults).
     departments: z.object({ men: z.boolean(), women: z.boolean(), kids: z.boolean() }).optional(),

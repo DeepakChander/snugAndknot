@@ -311,7 +311,7 @@ export interface StoreSettings {
   /** The number shoppers can message on WhatsApp (the floating button). Empty: the help menu shows instead. */
   whatsapp: string
   address: { street: string; city: string; state: string; zip: string; country: string }
-  social: { instagram: string; pinterest: string; tiktok: string; twitter: string }
+  social: { instagram: string; pinterest: string; tiktok: string; twitter: string; linkedin: string }
   /** Departments open in the shop. A closed one is gone from the menus, the home page and the shop. */
   departments: { men: boolean; women: boolean; kids: boolean }
   /** Where else the shop sells (Myntra, Amazon …): the footer's "Also on" row. Empty: no row. */
@@ -389,7 +389,7 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** Made by us: the Rooted in craft band after New in, linking to the workshop story on About. */
+  /** Our story: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
   workshop: boolean
   /** Four knitwear photographs as hero banners after the campaign photograph. */
   heroPhotos: boolean

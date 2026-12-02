@@ -149,6 +149,7 @@ function StoreForm({ initial }: { initial: SiteSettings['store'] }) {
             <Input label="Pinterest" value={d.social.pinterest} error={s.err['social.pinterest']} onChange={(e) => social('pinterest', e.target.value)} placeholder="https://pinterest.com/…" />
             <Input label="TikTok" value={d.social.tiktok} error={s.err['social.tiktok']} onChange={(e) => social('tiktok', e.target.value)} placeholder="https://tiktok.com/@…" />
             <Input label="X / Twitter" value={d.social.twitter} error={s.err['social.twitter']} onChange={(e) => social('twitter', e.target.value)} placeholder="https://x.com/…" />
+            <Input label="LinkedIn" value={d.social.linkedin} error={s.err['social.linkedin']} onChange={(e) => social('linkedin', e.target.value)} placeholder="https://www.linkedin.com/company/…" />
           </div>
         </Section>
       </Card>
@@ -681,7 +682,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
                 ['heroPhotos', 'Hero photographs', 'Four knitwear photographs as hero banners after the campaign photograph, each with a line and a button.'],
-                ['workshop', 'Made by us', 'The Rooted in craft band after New in, linking to the About page (where the workshop film and the full story are).'],
+                ['workshop', 'Our story', 'A short Our story band after New in, with a photograph, linking to the About page.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],

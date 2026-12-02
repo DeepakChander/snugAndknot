@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       pinterest: 'https://pinterest.com/snugandknot',
       tiktok: 'https://tiktok.com/@snugandknot',
       twitter: 'https://twitter.com/snugandknot',
+      linkedin: 'https://www.linkedin.com/company/snug-and-knot/',
     },
     departments: { men: true, women: true, kids: true },
     marketplaces: [],
@@ -54,7 +55,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   },
   homepage: {
     sections: { workshop: true, heroPhotos: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
-    heroImage: '/images/hero/campaign.webp',
+    heroImage: '/images/hero/hero-girl-boy.jpg',
     heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
     heroPanels: [

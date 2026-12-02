@@ -163,6 +163,12 @@ export const XIcon = (p: P) => (
     <path d="M4.5 4.5 19.5 19.5M19.5 4.5l-15 15" />
   </Svg>
 )
+export const LinkedinIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+    <path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16" />
+  </Svg>
+)
 export const TrashIcon = (p: P) => (
   <Svg {...p}>
     <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
