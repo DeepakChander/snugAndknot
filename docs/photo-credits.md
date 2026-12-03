@@ -8,8 +8,8 @@ of where each file came from.
 |---|---|---|
 | public/images/lookbook/hero-cream-collar.jpg | Home hero | https://unsplash.com/photos/XvfquM7g81E |
 | public/images/lookbook/hero-fence.jpg | Home hero | https://unsplash.com/photos/IFgWxzLxF1s |
-| public/images/lookbook/hero-hangers.jpg | Home hero | https://unsplash.com/photos/d9pMephsLKs |
-| public/images/lookbook/hero-stack.jpg | Home hero | https://unsplash.com/photos/NPPlYOnhBuQ |
+| public/images/lookbook/hero-hangers.jpg | Not used since 2026-12-03 (the hero shows the kids, a woman and a man) | https://unsplash.com/photos/d9pMephsLKs |
+| public/images/lookbook/hero-stack.jpg | Not used since 2026-12-03 | https://unsplash.com/photos/NPPlYOnhBuQ |
 | public/images/lookbook/sleeves.jpg | Home, In the details | https://unsplash.com/photos/_L8L_pfhC40 |
 | public/images/lookbook/hanger-sun.jpg | Home, In the details | https://unsplash.com/photos/V44TB5SqKu8 |
 | public/images/lookbook/cream-green.jpg | Home, In the details | https://unsplash.com/photos/yJrhChncOgQ |
@@ -25,3 +25,9 @@ of where each file came from.
 These photographs show other people's garments, workshops and models, not Snug & Knot pieces or
 our own workshop, so the copy beside them talks about the shop, never about the item in the picture. Replace them with our own photography
 when it exists.
+
+## Not from Unsplash
+
+| File | Used in | Source |
+|---|---|---|
+| public/images/categories/home-living.jpg | Home page Shop by category, /home-living | A portrait crop (2026-12-03) of public/images/collection-home/Lived-In.png, an image already in the repo whose origin is not recorded here. The crop leaves out the original's lower-right corner mark. Replace with our own photography when Home & Living opens. |

@@ -220,8 +220,8 @@ export default function AboutView({ storeName, departments }: { storeName: strin
         </div>
       </section>
 
-      {/* 03 / Our manufacturing: photographs of knitting and yarn beside the text, and the figures under them. */}
-      <section aria-labelledby="about-made" className="bg-bone text-ink">
+      {/* 03 / Our manufacturing: photographs of knitting and yarn beside the text, and the figures under them. The footer's "Our workshop" lands here. */}
+      <section id="workshop" aria-labelledby="about-made" className="scroll-mt-[var(--nav-h)] bg-bone text-ink">
         <div className="grid lg:grid-cols-2">
           <div className="grid min-h-[520px] grid-cols-2 grid-rows-[1.6fr_1fr] gap-[3px] bg-bone lg:min-h-[680px]">
             <div className="relative col-span-2 overflow-hidden bg-parchment">

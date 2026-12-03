@@ -30,3 +30,9 @@ export function categoryFullTitle(c: Pick<Category, 'title' | 'department' | 'gr
 export function openDepartments(store: { departments?: Partial<Record<Department, boolean>> }): Department[] {
   return DEPARTMENT_ORDER.filter((d) => store.departments?.[d] ?? true)
 }
+
+/**
+ * Home & Living: in the menu, the footer and the home page's categories, but not a department of the
+ * shop yet (pieces are men's, women's, kids' or unisex). Its page says it is on the way.
+ */
+export const HOME_LIVING = { title: 'Home & Living', href: '/home-living' } as const

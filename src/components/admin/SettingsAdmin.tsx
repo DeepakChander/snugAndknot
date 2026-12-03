@@ -10,6 +10,7 @@ import { currencySymbol } from '@/lib/currency'
 import { converter, type Rounding } from '@/lib/currency-convert'
 import type { CurrencySettings, HeroSlide, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
 import { SHOWCASE_MAX } from '@/lib/showcase'
+import { heroCopy } from '@/lib/hero-copy'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -605,7 +606,8 @@ function ReviewsForm({ initial }: { initial: SiteSettings['reviews'] }) {
 }
 
 function HomepageForm({ initial, collections }: { initial: SiteSettings['homepage']; collections: { handle: string; title: string }[] }) {
-  const s = useSection('homepage', initial)
+  // Opens on the words the home page shows (a store still on the first default words gets the current ones).
+  const s = useSection('homepage', heroCopy(initial))
   const d = s.draft
   const set = (patch: Partial<typeof d>) => s.setDraft({ ...d, ...patch })
   const feature = d.feature ?? { enabled: true, collectionHandle: '', image: '', ctaLabel: 'Shop the edit' }
@@ -681,8 +683,9 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['heroPhotos', 'Hero photographs', 'Four knitwear photographs as hero banners after the campaign photograph, each with a line and a button.'],
-                ['workshop', 'Our story', 'A short Our story band after New in, with a photograph, linking to the About page.'],
+                ['heroPhotos', 'Hero photographs', 'Two photographs (a woman, a man) after the campaign photograph, fading under the same headline and buttons.'],
+                ['shopCategories', 'Shop by category', 'Four large photograph cards right after the hero: Men, Women, Kids (the open ones, with their hero panel photographs) and Home & Living. While it is off, the department photographs sit as tiles under the hero.'],
+                ['workshop', 'About Snug & Knot', 'A short introduction to the shop after New in, with a photograph, linking to the About page.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
