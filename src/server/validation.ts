@@ -597,6 +597,7 @@ export const settingsSchemas = {
         // a save that still sends one passes, and the key is dropped.
         workshop: z.boolean().optional(),
         heroPhotos: z.boolean().optional(),
+        shopCategories: z.boolean().optional(),
         gallery: z.boolean().optional(),
         story: z.boolean().optional(),
         comingSoon: z.boolean().optional(),

@@ -11,13 +11,14 @@ import ComingSoon, { type SoonDepartment } from '@/components/home/ComingSoon'
 import HelpStrip from '@/components/home/HelpStrip'
 import PhotoGallery from '@/components/home/PhotoGallery'
 import Promises from '@/components/home/Promises'
+import ShopByCategory, { type CategoryCard } from '@/components/home/ShopByCategory'
 import type { Metadata } from 'next'
 import { getCollections, getLatestReviews, getProducts, getStoreSettings } from '@/server/catalog'
 import JsonLd from '@/components/seo/JsonLd'
 import { organizationLd, websiteLd } from '@/lib/seo'
 import { buildWall } from '@/lib/video'
 import type { HomeSections, Product } from '@/types/commerce'
-import { DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
+import { DEPARTMENT_TITLES, HOME_LIVING, openDepartments, type Department } from '@/lib/categories'
 
 export const metadata: Metadata = { alternates: { canonical: '/', types: { 'application/rss+xml': [{ url: '/journal/feed.xml', title: 'Snug&Knot Journal' }] } } }
 
@@ -37,9 +38,9 @@ function railOf(list: Product[]): Product[] {
 }
 
 /**
- * The home page, top to bottom: hero (a slideshow: the campaign photograph, four knitwear
- * photographs and any more banners, then a slow line of words and the department photographs), the promises line,
- * New in, Rooted in craft (a pointer to the workshop story on About),
+ * The home page, top to bottom: hero (a slideshow: the campaign photograph and the hero photographs
+ * under one headline, any more banners, then a slow line of words), Shop by category (Men, Women,
+ * Kids, Home & Living), the promises line, New in, About Snug & Knot (a short introduction linking to About),
  * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
  * soon, Before you buy and In the details (a grid of photographs). The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
@@ -83,6 +84,19 @@ export default async function HomePage() {
         .map((d) => ({ title: DEPARTMENT_TITLES[d], image: adminPanels.find((p) => department(p.href) === d)?.image ?? '' }))
     : []
 
+  // Shop by category: the open departments in menu order (Men, Women, Kids), each with its hero panel
+  // photograph from the admin (the default department photograph while it has none), then Home & Living.
+  const DEPT_PHOTO: Record<Department, string> = { men: '/images/hero/men.webp', women: '/images/hero/women.webp', kids: '/images/hero/kids.webp' }
+  const categoryCards: CategoryCard[] = [
+    ...open.map((d) => ({
+      title: DEPARTMENT_TITLES[d],
+      href: `/shop/${d}`,
+      image: adminPanels.find((p) => department(p.href) === d)?.image || DEPT_PHOTO[d],
+      cta: `Explore ${DEPARTMENT_TITLES[d]}`,
+    })),
+    { title: HOME_LIVING.title, href: HOME_LIVING.href, image: '/images/categories/home-living.jpg', cta: 'Explore Home' },
+  ]
+
   const byNewest = [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 
   // New in: the latest pieces; Bestsellers: the pieces marked Bestseller, in featured order. The
@@ -107,7 +121,8 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={[organizationLd(settings), websiteLd(settings)]} />
-      <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} photos={on('heroPhotos')} departments={open} />
+      <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} photos={on('heroPhotos')} tiles={!on('shopCategories')} />
+      {on('shopCategories') ? <ShopByCategory cards={categoryCards} /> : null}
       {on('promises') ? <Promises /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
       {on('workshop') ? <CraftBand /> : null}

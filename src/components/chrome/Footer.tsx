@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { scrollToTop } from '@/lib/motion/lenis'
 import { useSettings } from '@/components/providers/SettingsProvider'
-import { DEPARTMENT_TITLES, openDepartments } from '@/lib/categories'
+import { DEPARTMENT_TITLES, HOME_LIVING, openDepartments } from '@/lib/categories'
 import NewsletterForm from './NewsletterForm'
 import CurrencySwitcher from './CurrencySwitcher'
 import MarketplaceStrip from './MarketplaceStrip'
@@ -26,42 +26,42 @@ const PAY_ONLINE: { label: string; logo?: string }[] = [
   { label: 'Wallets' },
 ]
 
+/**
+ * The four link columns: Explore (the open departments, then Home & Living), Customer care, About and
+ * Information. Our workshop is the manufacturing part of the About page; international shipping is
+ * its part of the shipping policy.
+ */
 const COLUMNS = [
   {
-    title: 'Shop',
+    title: 'Explore',
     links: [
       // The open departments are added in front.
-      { label: 'New in', href: '/shop?sort=newest' },
-      { label: 'Collections', href: '/collections' },
-      { label: 'Shop all', href: '/shop' },
+      { label: HOME_LIVING.title, href: HOME_LIVING.href },
     ],
   },
   {
-    title: 'Help',
+    title: 'Customer care',
     links: [
-      { label: 'Shipping & returns', href: '/shipping-returns' },
-      { label: 'Size guide', href: '/size-guide' },
-      { label: 'Care guide', href: '/care-instructions' },
-      { label: 'Track an order', href: '/track' },
-      { label: 'FAQ', href: '/faq' },
-      { label: 'Contact', href: '/contact' },
+      { label: 'Contact us', href: '/contact' },
+      { label: 'Shipping policy', href: '/shipping-returns' },
+      { label: 'Returns & refunds', href: '/shipping-returns#returns' },
+      { label: 'FAQs', href: '/faq' },
     ],
   },
   {
     title: 'About',
     links: [
-      { label: 'About us', href: '/about' },
+      { label: 'Our story', href: '/about' },
+      { label: 'Our workshop', href: '/about#workshop' },
       { label: 'Journal', href: '/journal' },
-      { label: 'Lookbook', href: '/lookbook' },
     ],
   },
   {
-    title: 'Account',
+    title: 'Information',
     links: [
-      { label: 'Your account', href: '/account' },
-      { label: 'Orders', href: '/account/orders' },
-      { label: 'Wishlist', href: '/account/wishlist' },
-      { label: 'Rewards', href: '/account/rewards' },
+      { label: 'Privacy policy', href: '/privacy-policy' },
+      { label: 'Terms & conditions', href: '/terms-of-service' },
+      { label: 'International shipping', href: '/shipping-returns#international' },
     ],
   },
 ]
@@ -86,7 +86,7 @@ export default function Footer() {
     ...(commerce.onlinePaymentsEnabled ? PAY_ONLINE : []),
     ...(commerce.codEnabled ? [{ label: 'Cash on delivery' }] : []),
   ]
-  const columns = COLUMNS.map((c) => (c.title === 'Shop' ? { ...c, links: [...openDepartments(store).map((d) => ({ label: DEPARTMENT_TITLES[d], href: `/shop/${d}` })), ...c.links] } : c))
+  const columns = COLUMNS.map((c) => (c.title === 'Explore' ? { ...c, links: [...openDepartments(store).map((d) => ({ label: DEPARTMENT_TITLES[d], href: `/shop/${d}` })), ...c.links] } : c))
 
   return (
     <>
@@ -126,7 +126,7 @@ export default function Footer() {
           </nav>
           <div className="space-y-8 lg:col-span-4 lg:pl-10">
             <div>
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ivory/50">Customer care</p>
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ivory/50">Get in touch</p>
               {/* No street address is published: the shop is online only. */}
               <ul className="mt-5 space-y-3 text-[0.9rem] text-ivory/80">
                 <li>

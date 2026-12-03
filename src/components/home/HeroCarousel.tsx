@@ -13,8 +13,8 @@ export interface HeroSlideView {
   mobileImage: string
   /** Where the wide photograph is anchored when it is cropped (object-position classes). */
   position: string
-  /** The copy over the photograph (eyebrow, title, subtitle, buttons), rendered by the server. */
-  copy: ReactNode
+  /** The copy over the photograph (eyebrow, title, subtitle, buttons), rendered by the server. None: the hero's shared copy. */
+  copy?: ReactNode
   /**
    * A short silent film instead of (over) the photograph: a wide cut for computers and a tall one for
    * phones. `image` / `mobileImage` are then its first frames, shown until it plays and to anyone who
@@ -35,7 +35,7 @@ const FADE_MS = 900
  * focus is on the hero, while the tab is hidden, and for people who ask for reduced motion (they
  * move on with the arrows). A pause button stops it for good, and a phone can swipe.
  */
-export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[]; label: string }) {
+export default function HeroCarousel({ slides, label, sharedCopy }: { slides: HeroSlideView[]; label: string; sharedCopy?: ReactNode }) {
   const n = slides.length
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -64,6 +64,7 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
 
   if (!n) return null
   const many = n > 1
+  const ownCopy = !!slides[index]?.copy
 
   return (
     <div
@@ -121,13 +122,26 @@ export default function HeroCarousel({ slides, label }: { slides: HeroSlideView[
               {/* Darker towards the lower left, where the words sit, so white text reads on pale knitwear photographs too. */}
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent md:bg-gradient-to-tr md:from-black/60 md:via-black/15 md:to-transparent" />
               {/* The words leave quickly and arrive after the photograph has mostly faded in, so two titles never overlap. */}
-              <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
-                {s.copy}
-              </div>
+              {s.copy ? (
+                <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
+                  {s.copy}
+                </div>
+              ) : null}
             </div>
           )
         })}
       </div>
+
+      {/* The shared copy stays still while the photographs without copy of their own fade under it. */}
+      {sharedCopy ? (
+        <div
+          aria-hidden={ownCopy || undefined}
+          inert={ownCopy}
+          className={cn('container-wide absolute inset-x-0 bottom-0 z-[2] pb-20 transition-opacity md:pb-14', ownCopy ? 'opacity-0 duration-200' : 'opacity-100 delay-500 duration-500')}
+        >
+          {sharedCopy}
+        </div>
+      ) : null}
 
       {many ? (
         // Lower left on a phone (the WhatsApp button sits lower right), lower right on a computer, kept

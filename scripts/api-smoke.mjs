@@ -619,15 +619,51 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   // A hero panel is a link to the department holding its name and "Shop <name>" (the header links have neither).
   const panel = (href, label) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*>${label}</span>(?:(?!</a>)[\\s\\S])*Shop (?:<!-- -->)?${label.toLowerCase()}`).test(homeHtml)
   check('home hero opens on the campaign photograph (the girl and boy) by default', homeHtml.includes('%2Fimages%2Fhero%2Fhero-girl-boy.jpg'), null)
-  check('…with the Women, Men and Kids photographs under it', ['Women', 'Men', 'Kids'].every((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
+  // Shop by category took the place of the department tiles under the hero.
+  check('…with Shop by category under it: Men, Women, Kids and Home & Living cards', homeHtml.includes('id="categories-title"') && [['/shop/men', 'Explore Men'], ['/shop/women', 'Explore Women'], ['/shop/kids', 'Explore Kids'], ['/home-living', 'Explore Home']].every(([href, cta]) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*${cta}`).test(homeHtml)) && !['Women', 'Men', 'Kids'].some((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
+  const heroH1 = homeHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/g) ?? []
+  check('home hero says Designed for the Way You Live, once, with its line', heroH1.length === 1 && heroH1[0].includes('Designed for the') && heroH1[0].includes('Way You Live.') && homeHtml.includes('Discover thoughtfully crafted fashion and lifestyle essentials for every generation.'), heroH1)
+  check('…and the Explore collection and Our story buttons', /href="\/collections"[^>]*>(?:(?!<\/a>)[\s\S])*Explore collection/.test(homeHtml) && /href="\/about"[^>]*>(?:(?!<\/a>)[\s\S])*Our story/.test(homeHtml), null)
+  const mainNav = homeHtml.slice(homeHtml.indexOf('aria-label="Main"'), homeHtml.indexOf('</nav>', homeHtml.indexOf('aria-label="Main"')))
+  const navLinks = [...mainNav.slice(mainNav.indexOf('<ul'), mainNav.indexOf('</ul>')).matchAll(/<a[^>]*href="([^"]+)"/g)].map((m) => m[1])
+  check('header links in order: Home, Men, Women, Kids, Home & Living, About us', JSON.stringify(navLinks) === JSON.stringify(['/', '/shop/men', '/shop/women', '/shop/kids', '/home-living', '/about']), navLinks)
+  check('About Snug & Knot band says More Than What You Wear', homeHtml.includes('About Snug &amp; Knot') && homeHtml.includes('More Than What <em>You Wear.</em>'), null)
+  const footerHtml = homeHtml.slice(homeHtml.indexOf('aria-label="Footer"'))
+  const footerHeads = [...footerHtml.slice(0, footerHtml.indexOf('</nav>')).matchAll(/<p[^>]*>([^<]+)<\/p>/g)].map((m) => m[1])
+  check('footer has the Explore, Customer care, About and Information columns', JSON.stringify(footerHeads) === JSON.stringify(['Explore', 'Customer care', 'About', 'Information']), footerHeads)
+  check('…with their links', ['/home-living', '/contact', '/shipping-returns#returns', '/faq', '/about#workshop', '/journal', '/privacy-policy', '/terms-of-service', '/shipping-returns#international'].every((h) => footerHtml.includes(`href="${h}"`)), null)
+  const homeLiving = await anon.get('/home-living')
+  const homeLivingHtml = new TextDecoder().decode(homeLiving.data)
+  check('Home & Living page opens (coming soon, kept out of search)', homeLiving.status === 200 && homeLivingHtml.includes('id="home-living-title"') && /<meta name="robots" content="noindex/.test(homeLivingHtml), homeLiving.status)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
-  check('home hero carries the knitwear photograph banners by default', homeHtml.includes('hero-cream-collar.jpg') && homeHtml.includes('Easy layers'), null)
+  check('home hero carries the woman and man photographs by default', homeHtml.includes('hero-cream-collar.jpg') && homeHtml.includes('hero-fence.jpg') && !homeHtml.includes('hero-hangers.jpg'), null)
   check('…and the photo grid in place of the journal', homeHtml.includes('id="gallery-title"') && !homeHtml.includes('id="journal-title"'), null)
   check('…and the line of words under the hero', homeHtml.includes('23 computerised flat-knitting machines'), null)
   check('…and the workshop section has moved to About', !homeHtml.includes('id="workshop-title"'), null)
   check('…and no category row any more', !homeHtml.includes('id="category-grid-title"'), null)
   check('…with the LinkedIn page in the footer', homeHtml.includes('https://www.linkedin.com/company/snug-and-knot/'), null)
+  // A store still holding the first default hero words shows the current ones; a title the admin wrote stays.
+  const h1Of = async () => (new TextDecoder().decode((await anon.get('/')).data).match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [])[1] ?? ''
+  const waitH1 = async (ok) => {
+    let h = ''
+    for (let i = 0; i < 10; i++) {
+      h = await h1Of()
+      if (ok(h)) return h
+      await new Promise((r) => setTimeout(r, 500))
+    }
+    return h
+  }
+  const oldWords = { heroEyebrow: 'Everyday clothing for', heroTitle: 'Men, Women & Kids', heroSubtitle: 'Trendy · Comfortable · Premium', primaryCtaLabel: 'Shop now', primaryCtaHref: '/shop', secondaryCtaLabel: 'See the collections', secondaryCtaHref: '/collections' }
+  const putOld = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, ...oldWords } })
+  const oldH1 = await waitH1((h) => h.includes('Designed for the'))
+  check('a store on the first default hero words shows the current ones', putOld.status === 200 && oldH1.includes('Designed for the') && !oldH1.includes('Men, Women'), oldH1)
+  const putOwn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, ...oldWords, heroTitle: 'Knits for *every day*' } })
+  const ownH1 = await waitH1((h) => h.includes('Knits for'))
+  check('…and a title the admin wrote stays as written', putOwn.status === 200 && ownH1.includes('Knits for'), ownH1)
+  const putBack = await admin.put('/api/admin/settings', { section: 'homepage', value: settings.homepage })
+  check('…hero words put back → 200', putBack.status === 200, putBack.status)
   const aboutHtml = new TextDecoder().decode((await anon.get('/about')).data)
+  check('About has the footer\'s Our workshop landing (the manufacturing)', /<section id="workshop"[^>]*aria-labelledby="about-made"/.test(aboutHtml), null)
   check('About opens on the clothing brand, the story before the manufacturing', aboutHtml.includes('Everyday clothing') && aboutHtml.indexOf('id="about-story"') < aboutHtml.indexOf('id="about-made"'), null)
   check('…with the one-minute workshop film after the manufacturing, and no step-by-step workshop section', aboutHtml.includes('/videos/about/film.mp4') && aboutHtml.indexOf('id="about-made"') < aboutHtml.indexOf('/videos/about/film.mp4') && !aboutHtml.includes('id="workshop-title"'), null)
   const sections = settings.homepage.sections ?? {}

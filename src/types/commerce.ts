@@ -389,10 +389,12 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** Our story: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
+  /** About Snug & Knot: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
   workshop: boolean
-  /** Four knitwear photographs as hero banners after the campaign photograph. */
+  /** Two photographs (a woman, a man) after the campaign photograph, under the same headline. */
   heroPhotos: boolean
+  /** Shop by category: four large photograph cards (Men, Women, Kids, Home & Living) right after the hero. Optional: older saves have none and show it. */
+  shopCategories?: boolean
   /** In the details: a grid of knitwear photographs near the end of the page. */
   gallery: boolean
   newIn: boolean

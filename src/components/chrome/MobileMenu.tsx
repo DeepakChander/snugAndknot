@@ -8,16 +8,18 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useNavData, useSettings } from '@/components/providers/SettingsProvider'
 import { useDialogBehaviour } from '@/components/kit/Overlay'
 import { cn } from '@/lib/format'
-import { DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
+import { DEPARTMENT_TITLES, HOME_LIVING, openDepartments, type Department } from '@/lib/categories'
 import CurrencySwitcher from './CurrencySwitcher'
 import { departmentMenu } from './MegaMenu'
 import { ChevronDown, XIcon } from '@/components/kit/icons'
 
+// After the department tabs, in the header's order: Home & Living, About us; then the rest.
 const MORE = [
+  { label: HOME_LIVING.title, href: HOME_LIVING.href },
+  { label: 'About us', href: '/about' },
   { label: 'Collections', href: '/collections' },
   { label: 'Lookbook', href: '/lookbook' },
   { label: 'Journal', href: '/journal' },
-  { label: 'About us', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ]
 

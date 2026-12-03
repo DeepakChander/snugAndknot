@@ -11,7 +11,7 @@ import { useWishlistStore } from '@/stores/wishlist-store'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useCurrency, useMoney, useSettings } from '@/components/providers/SettingsProvider'
 import { cn } from '@/lib/format'
-import { DEPARTMENT_TITLES, openDepartments, type Department } from '@/lib/categories'
+import { DEPARTMENT_TITLES, HOME_LIVING, openDepartments, type Department } from '@/lib/categories'
 import MegaMenu from './MegaMenu'
 import CurrencySwitcher from './CurrencySwitcher'
 import { BagIcon, HeartIcon, SearchIcon, UserIcon } from '@/components/kit/icons'
@@ -59,8 +59,14 @@ function AnnouncementBar({ messages: raw, link, hidden }: { messages: string[]; 
 
 const iconBtn = 'relative flex h-10 w-10 items-center justify-center text-ink/85 transition-colors hover:text-ink'
 
+/** A header link: small caps, with a line drawn under it on hover, focus and the current page. Tighter on smaller laptops, where six links share half the bar. */
+const navLink = cn(
+  'relative flex h-[var(--nav-h)] items-center px-1.5 text-[0.7rem] font-medium uppercase tracking-[0.05em] text-ink/80 transition-colors hover:text-ink xl:px-2.5 xl:text-[0.76rem] xl:tracking-[0.07em] 2xl:px-3 2xl:text-[0.82rem] 2xl:tracking-[0.08em]',
+  'after:absolute after:inset-x-1.5 after:bottom-[18px] after:h-px after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300 xl:after:inset-x-2.5 2xl:after:inset-x-3'
+)
+
 /**
- * The header: departments on the left (each opens its menu on hover or focus), the name in the
+ * The header: Home, the departments (each opens its menu on hover or focus), Home & Living and About us on the left, the name in the
  * middle, search, account, wishlist and bag on the right. A plain white bar that steps out of the
  * way while scrolling down and comes back on the way up.
  */
@@ -174,7 +180,12 @@ export default function Navbar() {
               <button type="button" onClick={openSearch} aria-label="Search" className={cn(iconBtn, 'lg:hidden')}>
                 <SearchIcon size={20} />
               </button>
-              <ul className="-ml-3 hidden items-center lg:flex">
+              <ul className="-ml-2.5 hidden items-center lg:flex">
+                <li onMouseEnter={scheduleClose}>
+                  <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(navLink, pathname === '/' && 'text-ink after:scale-x-100')}>
+                    Home
+                  </Link>
+                </li>
                 {openDepartments(settings.store).map((d) => {
                   const href = `/shop/${d}`
                   const active = isActive(href)
@@ -186,25 +197,23 @@ export default function Navbar() {
                         aria-expanded={mega === d}
                         aria-controls="mega-menu"
                         onFocus={() => openMega(d)}
-                        className={cn(
-                          'relative flex h-[var(--nav-h)] items-center px-3 text-[0.82rem] font-medium uppercase tracking-[0.08em] text-ink/80 transition-colors hover:text-ink',
-                          'after:absolute after:inset-x-3 after:bottom-[18px] after:h-px after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300',
-                          (active || mega === d) && 'text-ink after:scale-x-100'
-                        )}
+                        className={cn(navLink, (active || mega === d) && 'text-ink after:scale-x-100')}
                       >
                         {DEPARTMENT_TITLES[d]}
                       </Link>
                     </li>
                   )
                 })}
-                <li onMouseEnter={scheduleClose}>
-                  <Link
-                    href="/shop?sort=newest"
-                    className="flex h-[var(--nav-h)] items-center px-3 text-[0.82rem] font-medium uppercase tracking-[0.08em] text-ink/80 transition-colors hover:text-ink"
-                  >
-                    New in
-                  </Link>
-                </li>
+                {[
+                  { label: HOME_LIVING.title, href: HOME_LIVING.href },
+                  { label: 'About us', href: '/about' },
+                ].map((l) => (
+                  <li key={l.href} onMouseEnter={scheduleClose}>
+                    <Link href={l.href} aria-current={isActive(l.href) ? 'page' : undefined} onFocus={() => setMega(null)} className={cn(navLink, 'whitespace-nowrap', isActive(l.href) && 'text-ink after:scale-x-100')}>
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 

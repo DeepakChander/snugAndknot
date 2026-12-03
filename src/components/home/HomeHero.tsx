@@ -6,19 +6,16 @@ import { ButtonLink } from '@/components/kit/Button'
 import HeroCarousel, { type HeroSlideView } from './HeroCarousel'
 import HeroMarquee from './HeroMarquee'
 import type { HeroSlide, HomepageSettings } from '@/types/commerce'
-import type { Department } from '@/lib/categories'
+import { heroCopy } from '@/lib/hero-copy'
 
 /**
- * The hero's knitwear photographs, after the campaign photograph. Free stock photographs from
- * Unsplash (Unsplash License: commercial use, no credit needed; sources in docs/photo-credits.md).
- * They set the mood, so the copy speaks about the shop, not about the garments in the picture. A
- * slide that points at a department falls back to the collections while that department is closed.
+ * The hero's photographs after the campaign photograph (the kids): a woman and a man, so the first
+ * screen shows the whole family. Free stock photographs from Unsplash (Unsplash License: commercial
+ * use, no credit needed; sources in docs/photo-credits.md). They fade under the same headline.
  */
-const HERO_PHOTOS: { image: string; position: string; eyebrow: string; title: string; subtitle: string; cta: string; href: string; department?: Department }[] = [
-  { image: '/images/lookbook/hero-cream-collar.jpg', position: 'object-[50%_40%]', eyebrow: 'Knitwear · This season', title: 'Soft by *design*', subtitle: 'Knits made to be lived in', cta: 'Shop women', href: '/shop/women', department: 'women' },
-  { image: '/images/lookbook/hero-fence.jpg', position: 'object-[58%_0%]', eyebrow: 'For him', title: 'Easy layers, *every day*', subtitle: 'Knitted tees, jumpers and cardigans', cta: 'Shop men', href: '/shop/men', department: 'men' },
-  { image: '/images/lookbook/hero-hangers.jpg', position: 'object-[60%_45%]', eyebrow: 'Designed by us · Made by us', title: 'Made to *last*', subtitle: 'Knitted, linked and finished in our own workshop', cta: 'Our story', href: '/about' },
-  { image: '/images/lookbook/hero-stack.jpg', position: 'object-center', eyebrow: 'Men, women & kids', title: 'Knits for the *whole family*', subtitle: 'Pieces for every age', cta: 'See the collections', href: '/collections' },
+const HERO_PHOTOS: { image: string; position: string }[] = [
+  { image: '/images/lookbook/hero-cream-collar.jpg', position: 'object-[50%_40%]' },
+  { image: '/images/lookbook/hero-fence.jpg', position: 'object-[58%_0%]' },
 ]
 
 /**
@@ -38,18 +35,20 @@ export interface HeroPanelView {
 /**
  * Home hero, in one of two layouts (Admin → Settings → Home page → Hero):
  *
- * - With a wide campaign photograph (and/or more banners): it fills the first screen, with the line,
- *   the serif title and the buttons over its lower left, and the department photographs as a row of
- *   tiles under it. Two or more banners in all fade from one to the next (see HeroCarousel).
+ * - With a wide campaign photograph (and/or the hero photographs or more banners): it fills the first
+ *   screen, with the serif title, its line and the buttons over its lower left. Two or more banners
+ *   in all fade from one to the next (see HeroCarousel). The department photographs sit as a row of
+ *   tiles under it only while the home page's Shop by category section is off (`tiles`).
  * - Without any: the departments side by side in full-height photographs, each named large in the
  *   serif, and the line, title and buttons in a band underneath so nothing covers the clothes.
  *
  * The only motion is the copy rising in, a slight zoom on hover and the slideshow's fade.
  */
-export default function HomeHero({ home, storeName, panels, photos, departments }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; photos: boolean; departments: Department[] }) {
+export default function HomeHero({ home: saved, storeName, panels, photos, tiles }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; photos: boolean; tiles: boolean }) {
+  const home = heroCopy(saved)
   const label = `${storeName}: ${plain(home.heroTitle)}`
   const extra = (home.heroSlides ?? []).filter((s) => s.image)
-  if (home.heroImage || extra.length || photos) return <CampaignHero home={home} label={label} panels={panels} extra={extra} photos={photos} departments={departments} />
+  if (home.heroImage || extra.length || photos) return <CampaignHero home={home} label={label} panels={tiles ? panels : []} extra={extra} photos={photos} />
 
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
@@ -61,7 +60,7 @@ export default function HomeHero({ home, storeName, panels, photos, departments 
           <h1 className="mt-2 font-serif text-[clamp(2.2rem,4vw,3.6rem)] leading-none">{accent(home.heroTitle)}</h1>
         </div>
         <div className="sk-rise flex flex-col gap-4 [animation-delay:120ms] md:items-end">
-          {home.heroSubtitle ? <p className="text-[0.78rem] uppercase tracking-[0.2em] text-stone">{home.heroSubtitle}</p> : null}
+          {home.heroSubtitle ? <p className="max-w-sm text-[0.95rem] leading-relaxed text-stone md:text-right">{home.heroSubtitle}</p> : null}
           <Buttons home={home} />
         </div>
       </div>
@@ -122,14 +121,17 @@ function Buttons({ home, light }: { home: HomepageSettings; light?: boolean }) {
 }
 
 /** The copy over one banner: line, title, subtitle and buttons (the first banner's title is the page's h1). */
-function SlideCopy({ eyebrow, title, subtitle, heading, children }: { eyebrow: string; title: string; subtitle: string; heading: 'h1' | 'h2'; children?: React.ReactNode }) {
+function SlideCopy({ eyebrow, title, subtitle, heading, lead, children }: { eyebrow: string; title: string; subtitle: string; heading: 'h1' | 'h2'; lead?: boolean; children?: React.ReactNode }) {
   const H = heading
   return (
     <>
       <div className="sk-rise max-w-2xl text-white">
-        {eyebrow ? <p className="text-eyebrow text-white/85">{eyebrow}</p> : null}
-        {title ? <H className="mt-3 font-serif text-[clamp(2.8rem,6.4vw,6rem)] leading-[0.95]">{accent(title)}</H> : null}
-        {subtitle ? <p className="mt-4 text-[0.8rem] uppercase tracking-[0.2em] text-white/85">{subtitle}</p> : null}
+        {eyebrow ? <p className="mb-3 text-eyebrow text-white/85">{eyebrow}</p> : null}
+        {title ? <H className="font-serif text-[clamp(2.8rem,6.4vw,6rem)] leading-[0.95]">{accent(title)}</H> : null}
+        {subtitle ? (
+          // The hero's own line is a sentence; a banner's is a short tag line in small capitals.
+          <p className={lead ? 'mt-5 max-w-md text-[1rem] leading-relaxed text-white/90 md:text-[1.08rem]' : 'mt-4 text-[0.8rem] uppercase tracking-[0.2em] text-white/85'}>{subtitle}</p>
+        ) : null}
       </div>
       {children ? <div className="sk-rise mt-7 flex flex-wrap items-center gap-x-8 gap-y-4 text-white [animation-delay:150ms]">{children}</div> : null}
     </>
@@ -137,11 +139,12 @@ function SlideCopy({ eyebrow, title, subtitle, heading, children }: { eyebrow: s
 }
 
 /**
- * The first screen as the campaign photograph (and any more banners, as a slideshow) with the copy
- * over its lower left, and the departments that have a photograph as a row of tiles right under it.
- * A department without a photograph is a text link over the campaign instead.
+ * The first screen: the campaign photograph and the hero photographs fading one into the next under
+ * one headline and its buttons (the copy over the lower left), then any more banners from the admin
+ * with their own words. Department tiles, when given, sit in a row under it; a department without a
+ * photograph is a text link under the buttons instead.
  */
-function CampaignHero({ home, label, panels, extra, photos, departments }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[]; photos: boolean; departments: Department[] }) {
+function CampaignHero({ home, label, panels, extra, photos }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[]; photos: boolean }) {
   const tiles = panels.filter((p) => p.image)
   const links = panels.filter((p) => !p.image)
   const slides: HeroSlideView[] = []
@@ -152,47 +155,33 @@ function CampaignHero({ home, label, panels, extra, photos, departments }: { hom
       mobileImage: kids ? CAMPAIGN.mobile : '',
       // People sit in the right half of a campaign photograph (see the hint in the admin), so a phone keeps them in view.
       position: kids ? 'object-center md:object-[100%_50%]' : 'object-[74%_30%] md:object-[50%_30%]',
-      copy: (
-        <SlideCopy eyebrow={home.heroEyebrow} title={home.heroTitle} subtitle={home.heroSubtitle} heading="h1">
-          <Buttons home={home} light />
-          {links.length ? (
-            <nav aria-label="Departments" className="flex gap-6">
-              {links.map((p) => (
-                <Link key={p.href} href={p.href} className="border-b border-white/70 pb-1 text-[0.74rem] font-medium uppercase tracking-[0.16em] hover:border-white">
-                  {p.label}
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-        </SlideCopy>
-      ),
     })
   }
-  // The knitwear photographs (Admin → Settings → Home page → Hero photographs): right after the campaign photograph.
-  if (photos) {
-    for (const p of HERO_PHOTOS) {
-      const href = p.department && !departments.includes(p.department) ? '/collections' : p.href
-      slides.push({
-        image: p.image,
-        mobileImage: '',
-        position: p.position,
-        copy: (
-          <SlideCopy eyebrow={p.eyebrow} title={p.title} subtitle={p.subtitle} heading={slides.length ? 'h2' : 'h1'}>
-            <ButtonLink href={href} variant="light" arrow>
-              {href === p.href ? p.cta : 'See the collections'}
-            </ButtonLink>
-          </SlideCopy>
-        ),
-      })
-    }
-  }
-  for (const s of extra) {
+  // The hero photographs (Admin → Settings → Home page → Hero photographs): right after the campaign photograph.
+  if (photos) for (const p of HERO_PHOTOS) slides.push({ image: p.image, mobileImage: '', position: p.position })
+  // The headline is the page's h1 whenever it shows; otherwise the first banner's title is.
+  const shared = slides.length > 0
+  const sharedCopy = shared ? (
+    <SlideCopy eyebrow={home.heroEyebrow} title={home.heroTitle} subtitle={home.heroSubtitle} heading="h1" lead>
+      <Buttons home={home} light />
+      {links.length ? (
+        <nav aria-label="Departments" className="flex gap-6">
+          {links.map((p) => (
+            <Link key={p.href} href={p.href} className="border-b border-white/70 pb-1 text-[0.74rem] font-medium uppercase tracking-[0.16em] hover:border-white">
+              {p.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+    </SlideCopy>
+  ) : undefined
+  extra.forEach((s, i) => {
     slides.push({
       image: s.image,
       mobileImage: s.mobileImage,
       position: 'object-center',
       copy: (
-        <SlideCopy eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} heading={slides.length ? 'h2' : 'h1'}>
+        <SlideCopy eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} heading={shared || i > 0 ? 'h2' : 'h1'}>
           {s.ctaLabel && s.ctaHref ? (
             <ButtonLink href={s.ctaHref} variant="light" arrow>
               {s.ctaLabel}
@@ -201,11 +190,11 @@ function CampaignHero({ home, label, panels, extra, photos, departments }: { hom
         </SlideCopy>
       ),
     })
-  }
+  })
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))]">
       <div className="relative h-[min(150vw,80svh)] overflow-hidden bg-parchment md:h-[calc(100svh-var(--nav-h)-var(--announce-h,0px))] md:min-h-[560px]">
-        <HeroCarousel slides={slides} label={label} />
+        <HeroCarousel slides={slides} label={label} sharedCopy={sharedCopy} />
       </div>
       <HeroMarquee />
       {tiles.length ? (
