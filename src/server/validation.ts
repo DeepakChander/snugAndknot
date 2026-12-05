@@ -649,6 +649,8 @@ export const settingsSchemas = {
       .string()
       .trim()
       .refine((t) => t === '' || /^[A-Za-z0-9_-]{24,64}$/.test(t), 'Use "New link" to make the link'),
+    // Optional: a save without it (an older admin page) falls back to the default, on (saveSettings fills in defaults).
+    onSite: z.boolean().optional(),
     // Optional: a save without it (an older admin page) keeps the sample set (saveSettings fills in defaults).
     reviews: z
       .array(

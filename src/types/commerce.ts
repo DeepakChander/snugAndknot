@@ -495,13 +495,19 @@ export interface SiteSettings {
 }
 
 /**
- * The private client showcase: a secret link that shows the home page with sample reviews, each
- * tagged Sample, for a design preview. Never sent to the storefront (the link's token stays here).
+ * The client showcase: sample reviews, each tagged Sample, for the home page's reviews section while
+ * the shop has no real reviews: through a secret link, and on the live site too when `onSite` is on.
+ * The token is never sent to the storefront.
  */
 export interface ShowcaseSettings {
   enabled: boolean
   /** The secret in the link (?showcase=…). Empty: no link yet. */
   token: string
+  /**
+   * Also show the sample reviews on the live home page, each card tagged Sample, while the shop has
+   * no real reviews. The first real review approved in Admin → Reviews replaces them.
+   */
+  onSite: boolean
   /** The sample reviews the link shows, each tagged Sample (Admin → Settings → Home page → Client showcase). */
   reviews: ShowcaseReview[]
 }

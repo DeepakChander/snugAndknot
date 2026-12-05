@@ -718,8 +718,8 @@ function newShowcaseToken() {
 }
 
 /**
- * The private client showcase: a secret link that shows the home page with sample reviews (each
- * tagged Sample) for a design preview, while the shop has no real reviews. Saves on every change.
+ * Sample reviews (each tagged Sample) for the home page while the shop has no real reviews: on the
+ * live site when switched on, and through a private showcase link. Saves on every change.
  */
 function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']; products: { handle: string; title: string }[] }) {
   const { run, busy } = useMutate()
@@ -735,14 +735,21 @@ function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']
   return (
     <Card className="mt-6">
       <Section
-        title="Client showcase"
-        description="A private link that shows the home page with sample reviews, each marked Sample, so you can show someone how the reviews section will look. Only people with the link see it; shoppers and search engines never do. It only applies while the shop has no real reviews."
+        title="Sample reviews and client showcase"
+        description="Sample reviews fill the home page's reviews section while the shop has no real reviews, each card marked Sample. They never count towards a rating. To show real reviews, add or approve them under Reviews: the first approved one replaces all the samples."
       >
+        <Toggle
+          checked={d.onSite}
+          disabled={busy}
+          onChange={(v) => save({ ...d, onSite: v }, v ? 'Sample reviews show on the live site' : 'Sample reviews are hidden from the live site')}
+          label="Show the sample reviews on the live site"
+          description={d.onSite ? 'Shoppers see them on the home page, each marked Sample, until the first real review is approved.' : 'Off: only the private showcase link below shows them.'}
+        />
         <Toggle
           checked={d.enabled}
           disabled={busy || !d.token}
           onChange={(v) => save({ ...d, enabled: v }, v ? 'Showcase link is on' : 'Showcase link is off')}
-          label="Showcase link works"
+          label="Private showcase link works"
           description={d.token ? (d.enabled ? 'Anyone with the link sees the sample reviews.' : 'Off: the link shows the normal home page.') : 'Make a link first.'}
         />
         {link ? (
@@ -775,8 +782,8 @@ function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']
 }
 
 /**
- * The sample reviews the showcase link shows: rewrite, add or remove them (up to SHOWCASE_MAX).
- * They are only ever shown through the link, each tagged Sample, and never count as real reviews.
+ * The sample reviews: rewrite, add or remove them (up to SHOWCASE_MAX). Each is tagged Sample
+ * wherever it shows, and none counts as a real review.
  */
 function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: ShowcaseReview[]; products: { handle: string; title: string }[]; onSave: (r: ShowcaseReview[]) => void; busy: boolean }) {
   const [rows, setRows] = useState(initial)
@@ -787,7 +794,7 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
   return (
     <Section
       title={`Sample reviews (${rows.length} of ${SHOWCASE_MAX})`}
-      description="What the showcase link shows in the reviews section, newest first, each card marked Sample. Write them however you like for the preview: shoppers never see them, and they never count towards a rating. Real reviews are under Reviews."
+      description="What the reviews section shows while there are no real reviews, newest first, each card marked Sample: on the live site when the switch above is on, and through the showcase link. They never count towards a rating. Real reviews are under Reviews."
     >
       <div className="space-y-4">
         {rows.map((r, i) => (
