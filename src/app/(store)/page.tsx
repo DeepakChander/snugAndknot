@@ -7,6 +7,7 @@ import Statement from '@/components/home/Statement'
 import ClientReviews from '@/components/home/ClientReviews'
 import ShowcaseReviews from '@/components/home/ShowcaseReviews'
 import VideoWall from '@/components/home/VideoWall'
+import InstagramReels from '@/components/home/InstagramReels'
 import ComingSoon, { type SoonDepartment } from '@/components/home/ComingSoon'
 import HelpStrip from '@/components/home/HelpStrip'
 import PhotoGallery from '@/components/home/PhotoGallery'
@@ -41,8 +42,8 @@ function railOf(list: Product[]): Product[] {
  * The home page, top to bottom: hero (a slideshow: the campaign photograph and the hero photographs
  * under one headline, any more banners, then a slow line of words), Shop by category (Men, Women,
  * Kids, Home & Living), the promises line, New in, About Snug & Knot (a short introduction linking to About),
- * the campaign band, the shop's statement, Collections, the video wall, customer reviews, Coming
- * soon, Before you buy and In the details (a grid of photographs). The rows of pieces and the quiet sections take turns, so
+ * the campaign band, the shop's statement, Collections, Seen on Instagram (two customers' reels, set
+ * in its component and not switchable in the admin), the video wall, customer reviews, Coming soon, Before you buy and In the details (a grid of photographs). The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
  * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
  * on its own while it has nothing real to show: no piece out of stock in focus, no collection or
@@ -129,6 +130,7 @@ export default async function HomePage() {
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
       {on('collections') ? <Collections collections={collections} products={products} /> : null}
+      <InstagramReels />
       {wall.length ? <VideoWall heading={settings.videos.heading} intro={settings.videos.intro} ctaLabel={settings.videos.ctaLabel} ctaHref={settings.videos.ctaHref} items={wall} tabs departments={open} /> : null}
       {/* With no real reviews yet, the private client showcase link can preview the section with sample ones. */}
       {on('reviews') ? latest.reviews.length ? <ClientReviews reviews={latest.reviews} average={latest.average} count={latest.count} /> : <ShowcaseReviews /> : null}
