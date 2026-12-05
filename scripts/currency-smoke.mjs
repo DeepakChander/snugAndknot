@@ -63,6 +63,8 @@ async function main() {
   const admin = new Client()
   const anon = new Client('rotate')
   const shopper = new Client()
+  // Orders need an account: a second signed-in customer on a new address per request.
+  const buyer = new Client('rotate')
   check('admin signs in', (await admin.post('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).status === 200)
   const original = (await admin.get('/api/admin/settings')).data.settings.commerce
   const base = original.currency
@@ -136,18 +138,19 @@ async function main() {
   console.log('\nOrders in INR')
   const email = `inr-${stamp}@example.com`
   await shopper.post('/api/auth/signup', { name: 'Ada Loom', email, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
+  await buyer.post('/api/auth/signup', { name: 'Ada Loom', email: `cur-buyer-${stamp}@example.com`, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
   const pointsBefore = (await shopper.get('/api/auth/me')).data.user.points
   const order = await shopper.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'express', email, address, paymentMethod: 'cod', currency: 'INR' })
   const o = order.data.order
   check('COD order placed in INR', order.status === 201 && o.currency === 'INR' && o.subtotal === 11999 && o.shipping === 299, order.data)
   check('points use the INR rate (0.01 per rupee), given on delivery', o.pointsEarned === Math.floor(o.total * 0.01) && !o.pointsGranted && (await shopper.get('/api/auth/me')).data.user.points === pointsBefore, { earned: o.pointsEarned })
-  const eur = await anon.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'standard', email: `eur-${stamp}@example.com`, address, paymentMethod: 'cod', currency: 'EUR' })
+  const eur = await buyer.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'standard', email: `eur-${stamp}@example.com`, address, paymentMethod: 'cod', currency: 'EUR' })
   check('an order in a currency the shop does not sell in → 400', eur.status === 400, eur.data)
-  const noInr = await anon.post('/api/orders', { lines: [{ variantId: vB.id, quantity: 1 }], shippingMethod: 'standard', email: `noinr-${stamp}@example.com`, address, paymentMethod: 'cod', currency: 'INR' })
+  const noInr = await buyer.post('/api/orders', { lines: [{ variantId: vB.id, quantity: 1 }], shippingMethod: 'standard', email: `noinr-${stamp}@example.com`, address, paymentMethod: 'cod', currency: 'INR' })
   check('ordering a piece with no INR price in INR is refused', noInr.status >= 400 && noInr.status < 500, noInr.status)
   const adminOrder = (await admin.get(`/api/admin/orders/${o.id}`)).data.order
   check('admin sees the order currency', adminOrder.currency === 'INR', adminOrder.currency)
-  const usd = await anon.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'standard', email: `usd-${stamp}@example.com`, address, paymentMethod: 'cod' })
+  const usd = await buyer.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'standard', email: `usd-${stamp}@example.com`, address, paymentMethod: 'cod' })
   check('an order without a currency is in the base currency', usd.data.order?.currency === base && usd.data.order.subtotal === vA.price, usd.data)
 
   console.log('\nReturns and reports')

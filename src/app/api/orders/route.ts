@@ -23,6 +23,9 @@ export const GET = route(async () => {
 
 export const POST = route(async (req) => {
   const input = await parseBody(req, orderSchema)
+  // Every order belongs to an account, so it shows in the customer's order history.
+  const user = await currentUser()
+  if (!user) throw new HttpError(401, 'Sign in or create an account to place your order.')
   await rateLimit('order', clientIp(req))
   await rateLimit('orderDay', clientIp(req))
   await rateLimit('orderEmail', input.email)
@@ -45,7 +48,6 @@ export const POST = route(async (req) => {
   }
   // Expired holds from abandoned online checkouts go back on sale.
   after(sweepUnpaidOrders)
-  const user = await currentUser()
   let order
   try {
     order = await placeOrder({
@@ -55,7 +57,7 @@ export const POST = route(async (req) => {
       email: input.email,
       address: input.address,
       notes: input.notes ?? null,
-      userId: user?.id ?? null,
+      userId: user.id,
       paymentMethod: input.paymentMethod,
       commerce: settings.commerce,
       currency: input.currency ?? null,

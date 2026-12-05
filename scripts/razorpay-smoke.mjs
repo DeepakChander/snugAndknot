@@ -173,6 +173,8 @@ async function main() {
   const admin = new Client()
   const anon = new Client('rotate')
   const shopper = new Client()
+  // Orders need an account: a second signed-in customer on a new address per request.
+  const buyer = new Client('rotate')
 
   const login = await admin.post('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })
   check('admin signs in', login.status === 200, login.status)
@@ -186,15 +188,18 @@ async function main() {
   const [vA, vB, vC, vD, vE, vF] = pool
   const orderBody = (variant, extra = {}) => ({ lines: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'standard', email: nextEmail(), address, paymentMethod: 'razorpay', ...extra })
 
+  await buyer.post('/api/auth/signup', { name: 'Ada Loom', email: `rzp-buyer-${stamp}@example.com`, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
+  check('checkout while signed out → 401', (await anon.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })).status === 401)
+
   console.log('\nSwitch off: behaviour as before')
   await setCommerce({ onlinePaymentsEnabled: false, codEnabled: true })
-  const off = await anon.post('/api/orders', orderBody(vA))
+  const off = await buyer.post('/api/orders', orderBody(vA))
   check('online payment refused while the switch is off → 400', off.status === 400 && /not available/.test(off.data.error), off.data)
   const faqOff = await anon.get('/faq')
   check('FAQ still says card payments are coming soon', faqOff.data.includes('Online card payments are coming soon'))
-  const codOff = await anon.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })
+  const codOff = await buyer.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })
   check('cash on delivery still places straight away', codOff.status === 201 && codOff.data.order.status === 'placed' && !codOff.data.payment, codOff.data)
-  const badMethod = await anon.post('/api/orders', { ...orderBody(vA), paymentMethod: 'paypal' })
+  const badMethod = await buyer.post('/api/orders', { ...orderBody(vA), paymentMethod: 'paypal' })
   check('unknown payment method → 422', badMethod.status === 422, badMethod.status)
 
   console.log('\nSwitch on')
@@ -246,7 +251,7 @@ async function main() {
   const code = `RZP${stamp}`.toUpperCase().slice(0, 20)
   await admin.post('/api/admin/coupons', { code, type: 'fixed', value: 5, minPurchase: 0, description: 'rzp smoke', expiresAt: null, active: true, usageLimit: 1 })
   const stockB = await stock(vB.id)
-  const p2 = await anon.post('/api/orders', orderBody(vB, { couponCode: code }))
+  const p2 = await buyer.post('/api/orders', orderBody(vB, { couponCode: code }))
   check('order with a single-use code held', p2.status === 201 && p2.data.order.discount === 5, p2.data)
   const usedHeld = (await sql('SELECT used_count FROM coupons WHERE code = $1', [code]))[0].used_count
   const c2 = await anon.post(`/api/orders/${p2.data.order.id}/payment/cancel`, { razorpayOrderId: p2.data.payment.razorpayOrderId })
@@ -260,13 +265,13 @@ async function main() {
   const c2paid = await anon.post(`/api/orders/${o1.id}/payment/cancel`, { razorpayOrderId: p1.data.payment.razorpayOrderId })
   check('cancel on a paid order changes nothing', c2paid.data.result === 'paid' && (await orderRow(o1.id)).status === 'placed', c2paid.data)
 
-  const p3 = await anon.post('/api/orders', orderBody(vC))
+  const p3 = await buyer.post('/api/orders', orderBody(vC))
   pay(p3.data.payment.razorpayOrderId, { status: 'captured' })
   const c3 = await anon.post(`/api/orders/${p3.data.order.id}/payment/cancel`, { razorpayOrderId: p3.data.payment.razorpayOrderId })
   check('window closed after the money was taken → order placed, not released', c3.data.result === 'paid' && (await orderRow(p3.data.order.id)).status === 'placed', c3.data)
 
   console.log('\nPayments that do not match')
-  const p4 = await anon.post('/api/orders', orderBody(vD))
+  const p4 = await buyer.post('/api/orders', orderBody(vD))
   const { proof: proof4 } = pay(p4.data.payment.razorpayOrderId, { amount: 100 })
   const m4 = await anon.post(`/api/orders/${p4.data.order.id}/payment`, proof4)
   check('wrong amount → not confirmed, order still pending', m4.status === 200 && m4.data.confirmed === false && (await orderRow(p4.data.order.id)).status === 'pending_payment', m4.data)
@@ -277,12 +282,12 @@ async function main() {
   console.log('\nRazorpay unavailable when starting')
   const stockE = await stock(vE.id)
   rzp.failNextOrder = true
-  const p5 = await anon.post('/api/orders', orderBody(vE))
+  const p5 = await buyer.post('/api/orders', orderBody(vE))
   check('Razorpay error → 502 with a clear message', p5.status === 502 && /nothing was charged/.test(p5.data.error), p5.data)
   check('stock given back after the failed start', (await stock(vE.id)) === stockE)
 
   console.log('\nWebhook')
-  const p6 = await anon.post('/api/orders', orderBody(vE))
+  const p6 = await buyer.post('/api/orders', orderBody(vE))
   const { payment: pay6 } = pay(p6.data.payment.razorpayOrderId, { status: 'captured' })
   const w6 = webhook('payment.captured', pay6)
   check('bad webhook signature → 401', (await postWebhook(w6.raw, 'b'.repeat(64))).status === 401)
@@ -298,7 +303,7 @@ async function main() {
   check('…and emails the store', (await eventually(() => notices('order.refunded', p6.data.order.orderNumber))) === 1)
 
   console.log('\nAdmin')
-  const p7 = await anon.post('/api/orders', orderBody(vF))
+  const p7 = await buyer.post('/api/orders', orderBody(vF))
   const list = await admin.get('/api/admin/orders?status=pending_payment')
   check('admin can filter orders awaiting payment', list.data.orders.some((o) => o.id === p7.data.order.id))
   const ship = await admin.patch(`/api/admin/orders/${p7.data.order.id}`, { status: 'confirmed' })
@@ -315,8 +320,8 @@ async function main() {
 
   console.log('\nHolds that run out (sweep)')
   const stockC = await stock(vC.id)
-  const p8 = await anon.post('/api/orders', orderBody(vC))
-  const p9 = await anon.post('/api/orders', orderBody(vC))
+  const p8 = await buyer.post('/api/orders', orderBody(vC))
+  const p9 = await buyer.post('/api/orders', orderBody(vC))
   pay(p9.data.payment.razorpayOrderId, { status: 'authorized' })
   await sql(`UPDATE orders SET placed_at = now() - interval '31 minutes' WHERE id = ANY($1)`, [[p8.data.order.id, p9.data.order.id]])
   // The sweep runs at most once a minute per server instance, after other requests.
@@ -335,7 +340,7 @@ async function main() {
   await postWebhook(wl.raw, wl.sig)
   check('pieces still in stock → order reinstated and placed', (await orderRow(p8.data.order.id)).status === 'placed')
   check('store told about the late payment', (await eventually(() => notices('payment.late_reinstated', p8.data.order.orderNumber))) === 1)
-  const p10 = await anon.post('/api/orders', orderBody(vD))
+  const p10 = await buyer.post('/api/orders', orderBody(vD))
   await anon.post(`/api/orders/${p10.data.order.id}/payment/cancel`, { razorpayOrderId: p10.data.payment.razorpayOrderId })
   const savedD = await stock(vD.id)
   await sql('UPDATE variants SET inventory = 0 WHERE id = $1', [vD.id])
@@ -349,14 +354,14 @@ async function main() {
   await setCommerce({ onlinePaymentsEnabled: true, extraCurrencies: [{ code: 'INR', locale: 'en-IN', countries: ['IN'], standardShippingRate: 99, expressShippingRate: 299, freeShippingThreshold: 50000, pointsPerUnit: 0.01 }] })
   const adminB = (await admin.get(`/api/admin/products/${vB.productId}`)).data.product
   await admin.put(`/api/admin/products/${vB.productId}`, { ...adminB, prices: { INR: { price: 8999, compareAtPrice: null } } })
-  const inr = await anon.post('/api/orders', { ...orderBody(vB), currency: 'INR' })
+  const inr = await buyer.post('/api/orders', { ...orderBody(vB), currency: 'INR' })
   const inrRzp = inr.data.payment && rzp.orders.get(inr.data.payment.razorpayOrderId)
   check('INR order held → 201', inr.status === 201 && inr.data.order.currency === 'INR' && inr.data.order.subtotal === 8999, inr.data)
   check('Razorpay order is in INR, in paise', inrRzp?.currency === 'INR' && inrRzp.amount === Math.round(inr.data.order.total * 100) && inr.data.payment.currency === 'INR', inrRzp)
   const { proof: inrProof } = pay(inr.data.payment.razorpayOrderId, { status: 'captured' })
   const inrOk = await anon.post(`/api/orders/${inr.data.order.id}/payment`, inrProof)
   check('INR payment confirmed and placed', inrOk.data.confirmed === true && inrOk.data.order.currency === 'INR', inrOk.data)
-  const inrWrong = await anon.post('/api/orders', { ...orderBody(vB), currency: 'INR' })
+  const inrWrong = await buyer.post('/api/orders', { ...orderBody(vB), currency: 'INR' })
   const { proof: usdProof } = pay(inrWrong.data.payment.razorpayOrderId, { status: 'captured' })
   rzp.payments.get(usdProof.razorpayPaymentId).currency = 'USD'
   const inrMismatch = await anon.post(`/api/orders/${inrWrong.data.order.id}/payment`, usdProof)
@@ -366,11 +371,11 @@ async function main() {
   await setCommerce({ onlinePaymentsEnabled: true })
 
   console.log('\nCash on delivery alongside online payment')
-  const cod = await anon.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })
+  const cod = await buyer.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })
   check('COD order still placed straight away', cod.status === 201 && cod.data.order.status === 'placed' && !cod.data.payment, cod.data)
   await setCommerce({ onlinePaymentsEnabled: true, codEnabled: false })
-  check('COD refused when only online is on', (await anon.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })).status === 400)
-  const onlyOnline = await anon.post('/api/orders', orderBody(vA))
+  check('COD refused when only online is on', (await buyer.post('/api/orders', { ...orderBody(vA), paymentMethod: 'cod' })).status === 400)
+  const onlyOnline = await buyer.post('/api/orders', orderBody(vA))
   check('online still works when COD is off', onlyOnline.status === 201, onlyOnline.status)
   await anon.post(`/api/orders/${onlyOnline.data.order.id}/payment/cancel`, { razorpayOrderId: onlyOnline.data.payment.razorpayOrderId })
 
