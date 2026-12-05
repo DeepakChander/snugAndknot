@@ -232,10 +232,10 @@ async function setup() {
   const login = await admin.post('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })
   expect('POST /api/auth/login', 'admin', 'env admin signs in', login, 200, login.data?.user?.role === 'admin')
   ctx.adminId = login.data?.user?.id
-  const s = await shopper.post('/api/auth/signup', { name: 'Audit Shopper', email: shopperEmail, password: SHOPPER_PW })
+  const s = await shopper.post('/api/auth/signup', { name: 'Audit Shopper', email: shopperEmail, phone: '+91 98765 43210', password: SHOPPER_PW })
   expect('POST /api/auth/signup', 'anon', 'new customer signs up (session cookie set)', s, 201, !!shopper.cookie && s.data?.user?.role === 'customer')
   ctx.shopperId = s.data?.user?.id
-  const o = await other.post('/api/auth/signup', { name: 'Audit Other', email: otherEmail, password: OTHER_PW })
+  const o = await other.post('/api/auth/signup', { name: 'Audit Other', email: otherEmail, phone: '+91 98765 43210', password: OTHER_PW })
   expect('POST /api/auth/signup', 'anon', 'second customer signs up', o, 201, !!other.cookie)
   ctx.otherId = o.data?.user?.id
 
@@ -367,21 +367,21 @@ async function authRoutes() {
   console.log('\nAuth')
   const S = 'POST /api/auth/signup'
   {
-  const dup = await anon.post('/api/auth/signup', { name: 'Dup', email: shopperEmail, password: 'another-pass-77' })
+  const dup = await anon.post('/api/auth/signup', { name: 'Dup', email: shopperEmail, phone: '+91 98765 43210', password: 'another-pass-77' })
   expect(S, 'anon', 'existing email', dup, 409)
-  const owner = await anon.post('/api/auth/signup', { name: 'Owner?', email: ADMIN_EMAIL, password: 'claiming-it-first-1' })
+  const owner = await anon.post('/api/auth/signup', { name: 'Owner?', email: ADMIN_EMAIL, phone: '+91 98765 43210', password: 'claiming-it-first-1' })
   expect(S, 'anon', 'the ADMIN_EMAIL address cannot be registered', owner, 409)
   const bad = await anon.post('/api/auth/signup', { name: '', email: 'nope', password: '1' })
   expect(S, 'anon', 'invalid input', bad, 422, bad.data?.fields?.email && bad.data?.fields?.password)
-  const sameAsEmail = await anon.post('/api/auth/signup', { name: 'X', email: `same-${stamp}@example.com`, password: `same-${stamp}` })
+  const sameAsEmail = await anon.post('/api/auth/signup', { name: 'X', email: `same-${stamp}@example.com`, phone: '+91 98765 43210', password: `same-${stamp}` })
   expect(S, 'anon', 'password = email local part', sameAsEmail, 422)
-  const plain = await anon.post('/api/auth/signup', JSON.stringify({ name: 'P', email: `p-${stamp}@example.com`, password: 'plain-text-99' }))
+  const plain = await anon.post('/api/auth/signup', JSON.stringify({ name: 'P', email: `p-${stamp}@example.com`, phone: '+91 98765 43210', password: 'plain-text-99' }))
   expect(S, 'anon', 'text/plain body', plain, 415)
   const notJson = await anon.post('/api/auth/signup', '{not json', { 'Content-Type': 'application/json' })
   expect(S, 'anon', 'malformed JSON', notJson, 400)
-  const xs = await anon.post('/api/auth/signup', { name: 'X', email: `x-${stamp}@example.com`, password: 'cross-site-99' }, EVIL)
+  const xs = await anon.post('/api/auth/signup', { name: 'X', email: `x-${stamp}@example.com`, phone: '+91 98765 43210', password: 'cross-site-99' }, EVIL)
   expect(S, 'anon', 'cross-site Origin', xs, 403)
-  const sfs = await anon.post('/api/auth/signup', { name: 'X', email: `y-${stamp}@example.com`, password: 'cross-site-99' }, { 'Sec-Fetch-Site': 'cross-site' })
+  const sfs = await anon.post('/api/auth/signup', { name: 'X', email: `y-${stamp}@example.com`, phone: '+91 98765 43210', password: 'cross-site-99' }, { 'Sec-Fetch-Site': 'cross-site' })
   expect(S, 'anon', 'Sec-Fetch-Site: cross-site', sfs, 403)
   const xsCheck = await admin.get(`/api/admin/customers`)
   check(S, 'admin', 'refused cross-site signups created no account', !xsCheck.data?.customers?.some((u) => u.email === `x-${stamp}@example.com` || u.email === `y-${stamp}@example.com`))

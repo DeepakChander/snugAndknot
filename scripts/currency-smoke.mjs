@@ -135,7 +135,7 @@ async function main() {
 
   console.log('\nOrders in INR')
   const email = `inr-${stamp}@example.com`
-  await shopper.post('/api/auth/signup', { name: 'Ada Loom', email, password: 'knit-and-purl-9' })
+  await shopper.post('/api/auth/signup', { name: 'Ada Loom', email, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
   const pointsBefore = (await shopper.get('/api/auth/me')).data.user.points
   const order = await shopper.post('/api/orders', { lines: [{ variantId: vA.id, quantity: 1 }], shippingMethod: 'express', email, address, paymentMethod: 'cod', currency: 'INR' })
   const o = order.data.order

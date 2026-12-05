@@ -99,13 +99,20 @@ async function main() {
   check('search filters by keyword', search.status === 200 && search.data.products.every((p) => /cardigan/i.test(p.title + p.description + p.tags.join(' '))))
 
   console.log('\nAuth')
-  const signup = await shopper.post('/api/auth/signup', { name: 'Ada Loom', email: shopperEmail, password: 'knit-and-purl-9' })
+  const signup = await shopper.post('/api/auth/signup', { name: 'Ada Loom', email: shopperEmail, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
   check('signup → 201 with session cookie', signup.status === 201 && !!shopper.cookie, signup.data)
   check('signup grants 100 welcome points', signup.data.user?.points === 100, signup.data.user)
-  const dup = await anon.post('/api/auth/signup', { name: 'Dup', email: shopperEmail, password: 'whatever-123' })
+  const dup = await anon.post('/api/auth/signup', { name: 'Dup', email: shopperEmail, phone: '+91 98765 43210', password: 'whatever-123' })
   check('duplicate signup → 409', dup.status === 409, dup.status)
   const bad = await anon.post('/api/auth/signup', { name: '', email: 'nope', password: '1' })
   check('invalid signup → 422 with field errors', bad.status === 422 && bad.data.fields?.email, bad.data)
+  const noPhone = await anon.post('/api/auth/signup', { name: 'No Phone', email: `nophone-${Date.now().toString(36)}@example.com`, password: 'knit-and-purl-9' })
+  check('signup without a mobile number → 422 on phone', noPhone.status === 422 && !!noPhone.data.fields?.phone, noPhone.data)
+  const shortPhone = await anon.post('/api/auth/signup', { name: 'Short Phone', email: `shortphone-${Date.now().toString(36)}@example.com`, phone: '12345', password: 'knit-and-purl-9' })
+  check('signup with a too-short mobile number → 422 on phone', shortPhone.status === 422 && !!shortPhone.data.fields?.phone, shortPhone.data)
+  const lettersPhone = await anon.post('/api/auth/signup', { name: 'Letter Phone', email: `letterphone-${Date.now().toString(36)}@example.com`, phone: 'call me 98765', password: 'knit-and-purl-9' })
+  check('signup with letters in the mobile number → 422 on phone', lettersPhone.status === 422 && !!lettersPhone.data.fields?.phone, lettersPhone.data)
+  check('signup saves the mobile number on the account', signup.data.user?.phone === '+91 98765 43210' && (await shopper.get('/api/auth/me')).data.user?.phone === '+91 98765 43210', signup.data.user)
   const wrong = await anon.post('/api/auth/login', { email: shopperEmail, password: 'wrong-password' })
   check('wrong password → 401', wrong.status === 401, wrong.status)
   const me = await shopper.get('/api/auth/me')
@@ -398,8 +405,12 @@ async function codeSignInChecks() {
   if (sent.data.devCode) {
     const wrong = sent.data.devCode === '000000' ? '111111' : '000000'
     check('wrong code → 401', (await c.post('/api/auth/otp/verify', { email, code: wrong })).status === 401)
-    const ok = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester' })
-    check('right code → 201, account made and signed in', ok.status === 201 && ok.data.created === true && (await c.get('/api/auth/me')).data.user?.email === email, ok.data)
+    const missing = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester' })
+    check('new account by code without a mobile number → 422 on phone', missing.status === 422 && !!missing.data.fields?.phone, missing.data)
+    const ok = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester', phone: '98765 43210' })
+    const me = (await c.get('/api/auth/me')).data.user
+    check('right code (after the missing number) → 201, account made and signed in', ok.status === 201 && ok.data.created === true && me?.email === email, ok.data)
+    check('the code account keeps its mobile number', me?.phone === '98765 43210', me)
     check('the same code cannot be used twice', (await new Client('code-replay').post('/api/auth/otp/verify', { email, code: sent.data.devCode })).status === 401)
   } else {
     console.log('  (mail is set up: the code went by email, so the round trip is skipped)')
@@ -507,7 +518,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('anonymous admin page → redirect to sign-in', adminPage.status === 307 && (adminPage.headers.get('location') ?? '').includes('/admin/login'), adminPage.status)
   const custPage = await fetch(`${BASE}/admin/settings`, { headers: { Cookie: shopper.cookie }, redirect: 'manual' })
   check('customer admin page → redirect (denied)', custPage.status === 307 && (custPage.headers.get('location') ?? '').includes('denied'), custPage.status)
-  const takeover = await anon.post('/api/auth/signup', { name: 'Not the owner', email: ADMIN_EMAIL, password: 'claiming-it-first-1' })
+  const takeover = await anon.post('/api/auth/signup', { name: 'Not the owner', email: ADMIN_EMAIL, phone: '+91 98765 43210', password: 'claiming-it-first-1' })
   check("the owner's ADMIN_EMAIL cannot be registered as a customer", takeover.status === 409, takeover.status)
 
   console.log('\nSecurity: request forgery & input limits')
@@ -553,10 +564,10 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('password change → 200, this device stays signed in', changed.status === 200 && (await shopper.get('/api/auth/me')).data.user?.email === shopperEmail, changed.data)
   const replay = await new Client('thief').req('GET', '/api/auth/me', undefined, { Cookie: stolen })
   check('a copied cookie stops working after the password change', replay.data.user === null, replay.data)
-  const common = await anon.post('/api/auth/signup', { name: 'Weak', email: `weak-${stamp}@example.com`, password: 'password123' })
+  const common = await anon.post('/api/auth/signup', { name: 'Weak', email: `weak-${stamp}@example.com`, phone: '+91 98765 43210', password: 'password123' })
   check('very common password refused → 422', common.status === 422 && common.data.fields?.password, common.data)
   const promoted = new Client('promoted')
-  await promoted.post('/api/auth/signup', { name: 'Promo', email: `promo-${stamp}@example.com`, password: 'promo-knit-55' })
+  await promoted.post('/api/auth/signup', { name: 'Promo', email: `promo-${stamp}@example.com`, phone: '+91 98765 43210', password: 'promo-knit-55' })
   const promotedId = (await promoted.get('/api/auth/me')).data.user?.id
   const before = promoted.cookie
   await admin.patch(`/api/admin/customers/${promotedId}`, { role: 'admin' })
@@ -570,7 +581,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('guest tracking hides street and phone', masked.status === 200 && a.line1 !== '1 Weaver Lane' && !String(a.phone ?? '').includes('0100'), a)
   check('…and the postal code', masked.status === 200 && a.postalCode !== address.postalCode && String(a.postalCode).startsWith(address.postalCode.slice(0, 2)), a.postalCode)
   const claimer = new Client('claimer')
-  await claimer.post('/api/auth/signup', { name: 'Claimer', email: guest.email, password: 'claim-guest-77' })
+  await claimer.post('/api/auth/signup', { name: 'Claimer', email: guest.email, phone: '+91 98765 43210', password: 'claim-guest-77' })
   const claimed = await claimer.get('/api/orders')
   check("registering a guest's email does not reveal their orders", claimed.status === 200 && !claimed.data.orders.some((o) => o.id === guest.id), claimed.data.orders?.length)
   check("…nor by order id", (await claimer.get(`/api/orders/${guest.id}`)).status === 404)
@@ -788,7 +799,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   // Sign-in: only failures count, and a correct password clears that connection's failures.
   const loginEmail = `login-${stamp}@example.com`
   const loginUser = new Client('login-user', `10.253.${Math.floor(Math.random() * 250)}.4`)
-  await loginUser.post('/api/auth/signup', { name: 'Login Test', email: loginEmail, password: 'login-knit-77' })
+  await loginUser.post('/api/auth/signup', { name: 'Login Test', email: loginEmail, phone: '+91 98765 43210', password: 'login-knit-77' })
   for (let i = 0; i < 9; i++) await loginUser.post('/api/auth/login', { email: loginEmail, password: `nope-${i}-xyz` })
   const okAfterNine = await loginUser.post('/api/auth/login', { email: loginEmail, password: 'login-knit-77' })
   let allOk = okAfterNine.status === 200
