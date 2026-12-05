@@ -81,8 +81,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     // 1200×630, the size link previews expect: three of the real pieces side by side.
     ogImage: '/images/og/snugandknot.jpg',
   },
-  // The private client showcase: off, and without a link, until the admin makes one.
-  showcase: { enabled: false, token: '', reviews: SAMPLE_REVIEWS },
+  // The client showcase: no secret link until the admin makes one. The samples show on the live
+  // home page (each tagged Sample) until the first real review is approved.
+  showcase: { enabled: false, token: '', onSite: true, reviews: SAMPLE_REVIEWS },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.
   videos: {
     enabled: false,

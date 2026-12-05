@@ -16,6 +16,7 @@ import ShopByCategory, { type CategoryCard } from '@/components/home/ShopByCateg
 import type { Metadata } from 'next'
 import { getCollections, getLatestReviews, getProducts, getStoreSettings } from '@/server/catalog'
 import JsonLd from '@/components/seo/JsonLd'
+import { sampleReviews } from '@/server/showcase'
 import { organizationLd, websiteLd } from '@/lib/seo'
 import { buildWall } from '@/lib/video'
 import type { HomeSections, Product } from '@/types/commerce'
@@ -116,6 +117,9 @@ export default async function HomePage() {
   const featured = feature?.enabled ? collections.find((c) => c.handle === feature.collectionHandle && (feature.image || c.image)) : undefined
   const featuredPieces = featured ? featured.productIds.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p) : []
 
+  // Sample reviews for the live site: only while there are no real ones and the admin keeps them on.
+  const samples = !latest.reviews.length && settings.showcase.onSite ? sampleReviews(settings.showcase, products) : { reviews: [], average: 0, count: 0 }
+
   // Video wall: nothing renders until the admin switches it on with at least one playable clip.
   const wall = settings.videos.enabled ? buildWall(settings.videos.items, products) : []
 
@@ -132,8 +136,17 @@ export default async function HomePage() {
       {on('collections') ? <Collections collections={collections} products={products} /> : null}
       <InstagramReels />
       {wall.length ? <VideoWall heading={settings.videos.heading} intro={settings.videos.intro} ctaLabel={settings.videos.ctaLabel} ctaHref={settings.videos.ctaHref} items={wall} tabs departments={open} /> : null}
-      {/* With no real reviews yet, the private client showcase link can preview the section with sample ones. */}
-      {on('reviews') ? latest.reviews.length ? <ClientReviews reviews={latest.reviews} average={latest.average} count={latest.count} /> : <ShowcaseReviews /> : null}
+      {/* With no real reviews yet: the admin's sample reviews, each tagged Sample, when they are switched
+          on for the live site; otherwise only the private client showcase link shows them. */}
+      {on('reviews') ? (
+        latest.reviews.length ? (
+          <ClientReviews reviews={latest.reviews} average={latest.average} count={latest.count} />
+        ) : samples.count ? (
+          <ClientReviews reviews={samples.reviews} average={samples.average} count={samples.count} sample />
+        ) : (
+          <ShowcaseReviews />
+        )
+      ) : null}
       <ComingSoon departments={soon} />
       {on('help') ? <HelpStrip /> : null}
       {on('gallery') ? <PhotoGallery /> : null}

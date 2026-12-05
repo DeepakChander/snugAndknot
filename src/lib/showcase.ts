@@ -1,23 +1,21 @@
 import type { ShowcaseReview } from '@/types/commerce'
 
 /**
- * Sample reviews for the private client showcase (Admin → Settings → Home page → Client showcase):
- * a design preview of the home page's reviews section before the shop has real ones. They are
- * never stored as reviews, never count towards a rating, and only appear through the secret
- * showcase link, every card tagged Sample. These are the starting set; the admin can rewrite,
- * add or remove them there (up to SHOWCASE_MAX).
+ * Sample reviews for the home page's reviews section before the shop has real ones (Admin →
+ * Settings → Home page → Client showcase). They are never stored as reviews and never count towards
+ * a rating or the structured data; every card is tagged Sample. They show through the secret
+ * showcase link, and on the live home page while "Show on the live site" is on, until the first
+ * real review is approved. These are the starting set, written for the pieces on sale; the admin
+ * can rewrite, add or remove them there (up to SHOWCASE_MAX).
  */
 export const SHOWCASE_MAX = 12
 
 export const SAMPLE_REVIEWS: ShowcaseReview[] = [
-  { id: 'sample-1', author: 'Ananya R.', rating: 5, title: 'Softer than I expected', body: 'The cable knit is beautiful in person and it is really soft against the skin. I wear it over a plain tee to work almost every week.', daysAgo: 4, productHandle: 'ivory-cable-knit-cardigan' },
-  { id: 'sample-2', author: 'Rohan M.', rating: 5, title: 'Great fit', body: 'Fits true to size and the red trim looks sharp. The fabric has a nice weight to it, not thin like most tees.', daysAgo: 6, productHandle: 'black-red-contrast-knit-tee' },
-  { id: 'sample-3', author: 'Arjun P.', rating: 5, title: 'My new favourite tee', body: 'Comfortable all day and the colour blocking gets compliments. Delivery took four days and it came well packed.', daysAgo: 12, productHandle: 'navy-tan-colorblock-knit-tee' },
-  { id: 'sample-4', author: 'Sneha K.', rating: 4, title: 'Lovely colour', body: 'The terracotta shade is even nicer than the photos. Slightly roomy on the shoulders, so size down if you like a closer fit.', daysAgo: 9, productHandle: 'terracotta-textured-cardigan' },
-  { id: 'sample-5', author: 'Pooja D.', rating: 5, title: 'Perfect for evenings', body: 'Light enough for evenings out and warm enough for the office AC. The texture looks premium.', daysAgo: 21, productHandle: 'terracotta-textured-cardigan' },
-  { id: 'sample-6', author: 'Vikram N.', rating: 4, title: 'Ordered a second one', body: 'Liked the first one so much I ordered another for my brother. Easy return process for a size swap too.', daysAgo: 26, productHandle: 'navy-tan-colorblock-knit-tee' },
-  { id: 'sample-7', author: 'Meera S.', rating: 5, title: 'Still like new after washing', body: 'I have washed it four times on a gentle cycle and it has not pilled or lost its shape. The buttons feel sturdy too.', daysAgo: 15, productHandle: 'ivory-cable-knit-cardigan' },
-  { id: 'sample-8', author: 'Karan T.', rating: 4, title: 'Good everyday tee', body: 'Breathes well in the afternoon heat and the knit holds its shape. I would like one more colour option.', daysAgo: 18, productHandle: 'black-red-contrast-knit-tee' },
-  { id: 'sample-9', author: 'Divya A.', rating: 5, title: 'Gifted it to my mother', body: 'She loved it. The colour is warm without being loud and it came in a neat box, ready to give.', daysAgo: 31, productHandle: 'terracotta-textured-cardigan' },
-  { id: 'sample-10', author: 'Nikhil B.', rating: 4, title: 'Nice weight, runs a little long', body: 'The fabric feels solid and the stitching is neat. It is a bit long on me, so I tuck it in at the front.', daysAgo: 38, productHandle: 'navy-tan-colorblock-knit-tee' },
+  { id: 'sample-1', author: 'Aarav Mehta', rating: 5, title: 'Softer than I expected', body: 'The black half-zip feels premium in hand and really soft on the skin. I wear it over a plain tee to the office most weeks and it still looks new.', daysAgo: 3, productHandle: 'men-s-premium-black-cotton-half-zip-knit-jumper' },
+  { id: 'sample-2', author: 'Priya Sharma', rating: 5, title: 'Gifted it to my husband', body: 'Bought the navy cable knit for his birthday. The colour is rich, the zip is smooth and it came neatly packed. He has worn it three times this week.', daysAgo: 5, productHandle: 'men-s-navy-blue-cable-knit-quarter-zip-sweate' },
+  { id: 'sample-3', author: 'Rohan Iyer', rating: 4, title: 'Great fit, size up for layering', body: 'True to size and the ribbing holds its shape. I like a roomier fit over shirts, so I would take one size up next time.', daysAgo: 8, productHandle: 'men-s-grey-ribbed-quarter-zip-knitted-jumper' },
+  { id: 'sample-4', author: 'Sneha Kapoor', rating: 5, title: 'That maroon is gorgeous', body: 'Ordered it for my brother and ended up stealing it. The maroon is deeper and nicer than the photos, and it is warm without being heavy.', daysAgo: 11, productHandle: 'men-s-maroon-ribbed-quarter-zip-knitted-jumper' },
+  { id: 'sample-5', author: 'Karan Malhotra', rating: 5, title: 'Perfect for Delhi winters', body: 'Warm enough for the evenings and light enough for the office. The yellow gets compliments every single time I wear it.', daysAgo: 14, productHandle: 'snug-and-knot-men-s-yellow-cotton-half-zip-ribbed-knit-jumper' },
+  { id: 'sample-6', author: 'Vikram Reddy', rating: 4, title: 'Still like new after washing', body: 'Washed it four times on a gentle cycle and it has not pilled or lost its shape. Delivery to Hyderabad took five days.', daysAgo: 19, productHandle: 'men-s-navy-blue-ribbed-quarter-zip-knitted-jumper' },
+  { id: 'sample-7', author: 'Ananya Nair', rating: 5, title: 'Ordered a second colour', body: 'Liked the brown one so much that I ordered the black for my father too. Easy size exchange on WhatsApp, very polite team.', daysAgo: 24, productHandle: 'men-s-brown-ribbed-quarter-zip-knitted-jumper' },
 ]
