@@ -71,6 +71,8 @@ class Client {
 const stamp = Date.now().toString(36)
 const anon = new Client('anon')
 const shopper = new Client('shopper')
+// A second signed-in customer (own address so sign-up limits on the run IP are not shared).
+const buyer = new Client('buyer', `10.251.${Math.floor(Math.random() * 250)}.7`)
 const admin = new Client('admin')
 const shopperEmail = `shopper-${stamp}@example.com`
 
@@ -102,6 +104,8 @@ async function main() {
   const signup = await shopper.post('/api/auth/signup', { name: 'Ada Loom', email: shopperEmail, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
   check('signup → 201 with session cookie', signup.status === 201 && !!shopper.cookie, signup.data)
   check('signup grants 100 welcome points', signup.data.user?.points === 100, signup.data.user)
+  const buyerUp = await buyer.post('/api/auth/signup', { name: 'Ada Loom', email: `buyer-${stamp}@example.com`, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
+  check('second customer signs up', buyerUp.status === 201 && !!buyer.cookie, buyerUp.data)
   const dup = await anon.post('/api/auth/signup', { name: 'Dup', email: shopperEmail, phone: '+91 98765 43210', password: 'whatever-123' })
   check('duplicate signup → 409', dup.status === 409, dup.status)
   const bad = await anon.post('/api/auth/signup', { name: '', email: 'nope', password: '1' })
@@ -160,14 +164,18 @@ async function main() {
     paymentMethod: 'cod',
   })
   check('client-sent prices are ignored', tamper.status === 201 && tamper.data.order.subtotal === v1.price, tamper.data.order?.subtotal)
-  const guest = await anon.post('/api/orders', {
+  const guest = await buyer.post('/api/orders', {
     lines: [{ variantId: v2.id, quantity: 1 }],
     shippingMethod: 'express',
     email: `guest-${stamp}@example.com`,
     address,
     paymentMethod: 'cod',
   })
-  check('guest checkout works (express shipping charged)', guest.status === 201 && guest.data.order.shipping > 0, guest.data)
+  check('second customer checks out (express shipping charged)', guest.status === 201 && guest.data.order.shipping > 0, guest.data)
+  const signedOut = await anon.post('/api/orders', { lines: [{ variantId: v2.id, quantity: 1 }], shippingMethod: 'standard', email: `out-${stamp}@example.com`, address, paymentMethod: 'cod' })
+  check('checkout while signed out → 401 (sign in or create an account first)', signedOut.status === 401 && /sign in/i.test(signedOut.data.error ?? ''), signedOut.data)
+  const mineBuyer = await buyer.get('/api/orders')
+  check('the order shows in that customer’s order history', mineBuyer.data.orders?.some((o) => o.id === guest.data.order?.id), mineBuyer.data.orders?.length)
   const lookup = await anon.post('/api/orders/lookup', { orderNumber: guest.data.order?.orderNumber, email: `guest-${stamp}@example.com` })
   check('guest order lookup by number + email', lookup.status === 200 && lookup.data.order.id === guest.data.order.id, lookup.status)
   const lookupWrong = await anon.post('/api/orders/lookup', { orderNumber: guest.data.order?.orderNumber, email: 'someone-else@example.com' })
@@ -176,7 +184,7 @@ async function main() {
   check('customer sees their orders', mine.data.orders?.length >= 2, mine.data.orders?.length)
   const othersOrder = await shopper.get(`/api/orders/${guest.data.order?.id}`)
   check("customer cannot read someone else's order", othersOrder.status === 404, othersOrder.status)
-  const noBag = await anon.post('/api/orders', { lines: [], shippingMethod: 'standard', email: 'x@example.com', address, paymentMethod: 'cod' })
+  const noBag = await buyer.post('/api/orders', { lines: [], shippingMethod: 'standard', email: 'x@example.com', address, paymentMethod: 'cod' })
   check('empty bag → 422', noBag.status === 422, noBag.status)
 
   console.log('\nReviews & ratings')
@@ -326,7 +334,7 @@ async function main() {
   check('create coupon → 201', cp.status === 201, cp.data)
   const cpBad = await admin.post('/api/admin/coupons', { code: `${code}X`, type: 'percentage', value: 150 })
   check('percentage over 100 → 422', cpBad.status === 422, cpBad.data)
-  await anon.post('/api/orders', { lines: [{ variantId: v2.id, quantity: 1 }], couponCode: code, shippingMethod: 'standard', email: `limit-${stamp}@example.com`, address, paymentMethod: 'cod' })
+  await buyer.post('/api/orders', { lines: [{ variantId: v2.id, quantity: 1 }], couponCode: code, shippingMethod: 'standard', email: `limit-${stamp}@example.com`, address, paymentMethod: 'cod' })
   const limitQuote = await anon.post('/api/cart/quote', { lines: [{ variantId: v2.id, quantity: 1 }], couponCode: code })
   check('usage limit enforced after one use', /usage limit/.test(limitQuote.data.quote?.couponError ?? ''), limitQuote.data.quote?.couponError)
   check('delete coupon', (await admin.del(`/api/admin/coupons/${code}`)).status === 200)
@@ -404,7 +412,8 @@ async function codeSignInChecks() {
   check('not six digits → 422', (await c.post('/api/auth/otp/verify', { email, code: '12ab' })).status === 422)
   if (sent.data.devCode) {
     const wrong = sent.data.devCode === '000000' ? '111111' : '000000'
-    check('wrong code → 401', (await c.post('/api/auth/otp/verify', { email, code: wrong })).status === 401)
+    // A new address is asked for its mobile number before the code is checked, so send one here.
+    check('wrong code → 401', (await c.post('/api/auth/otp/verify', { email, code: wrong, name: 'Code Customer', phone: '98765 43210' })).status === 401)
     const missing = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester' })
     check('new account by code without a mobile number → 422 on phone', missing.status === 422 && !!missing.data.fields?.phone, missing.data)
     const ok = await c.post('/api/auth/otp/verify', { email, code: sent.data.devCode, name: 'Code Tester', phone: '98765 43210' })
@@ -593,10 +602,10 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
 
   console.log('\nSecurity: business rules')
   const v2Id = placed.items[1]?.variantId
-  const bigLine = await anon.post('/api/orders', { lines: [{ variantId: v2Id, quantity: 11 }], shippingMethod: 'standard', email: `big-${stamp}@example.com`, address, paymentMethod: 'cod' })
+  const bigLine = await buyer.post('/api/orders', { lines: [{ variantId: v2Id, quantity: 11 }], shippingMethod: 'standard', email: `big-${stamp}@example.com`, address, paymentMethod: 'cod' })
   check('more than 10 of one piece → 422', bigLine.status === 422, bigLine.status)
   const pool = (await anon.get('/api/products')).data.products.flatMap((p) => p.variants).slice(0, 4)
-  const tooMany = await anon.post('/api/orders', { lines: pool.map((v) => ({ variantId: v.id, quantity: 8 })), shippingMethod: 'standard', email: `many-${stamp}@example.com`, address, paymentMethod: 'cod' })
+  const tooMany = await buyer.post('/api/orders', { lines: pool.map((v) => ({ variantId: v.id, quantity: 8 })), shippingMethod: 'standard', email: `many-${stamp}@example.com`, address, paymentMethod: 'cod' })
   check('more than 30 pieces in one order → 422', tooMany.status === 422, tooMany.status)
   const line = placed.items[1]
   const triple = await shopper.post('/api/returns', { orderId: placed.id, items: [1, 2, 3].map(() => ({ orderItemId: line.id, quantity: 1 })), reason: 'other' })
@@ -787,6 +796,7 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   // Cash on delivery: one email cannot hold more than 12 pieces in unconfirmed orders.
   const holder = new Client('holder', `10.252.${Math.floor(Math.random() * 250)}.3`)
   const holdEmail = `hold-${stamp}@example.com`
+  await holder.post('/api/auth/signup', { name: 'Holder', email: `holder-${stamp}@example.com`, phone: '+91 98765 43210', password: 'hold-the-knit-4' })
   const stockVariant = (await anon.get('/api/products')).data.products.flatMap((p) => p.variants).find((v) => v.inventory >= 9)
   const hold1 = await holder.post('/api/orders', { lines: [{ variantId: stockVariant.id, quantity: 8 }], shippingMethod: 'standard', email: holdEmail, address, paymentMethod: 'cod' })
   const hold2 = await holder.post('/api/orders', { lines: [{ variantId: stockVariant.id, quantity: 5 }], shippingMethod: 'standard', email: holdEmail.toUpperCase(), address, paymentMethod: 'cod' })

@@ -139,6 +139,8 @@ const anon = new Client('anon', 'rotate')
 const shopper = new Client('customer')
 const other = new Client('other')
 const admin = new Client('admin')
+// Orders need an account: a third signed-in customer, on a new address per request (per-IP order limits).
+const buyer = new Client('buyer', 'rotate')
 const shopperEmail = `audit-${stamp}@example.com`
 const otherEmail = `audit-other-${stamp}@example.com`
 const SHOPPER_PW = 'audit-knit-and-purl-9'
@@ -238,6 +240,9 @@ async function setup() {
   const o = await other.post('/api/auth/signup', { name: 'Audit Other', email: otherEmail, phone: '+91 98765 43210', password: OTHER_PW })
   expect('POST /api/auth/signup', 'anon', 'second customer signs up', o, 201, !!other.cookie)
   ctx.otherId = o.data?.user?.id
+  const b = await buyer.post('/api/auth/signup', { name: 'Audit Buyer', email: `audit-buyer-${Date.now().toString(36)}@example.com`, phone: '+91 98765 43210', password: OTHER_PW })
+  expect('POST /api/auth/signup', 'anon', 'third customer signs up', b, 201, !!buyer.cookie)
+  ctx.buyerId = b.data?.user?.id
 
   const list = await anon.get('/api/products')
   const products = list.data?.products ?? []
@@ -486,27 +491,28 @@ async function cartAndCheckout() {
   ctx.shopperOrder = mine.data?.order
   if (ctx.shopperOrder) createdOrders.add(ctx.shopperOrder.id)
   const guestBody = orderBody(ctx.pool[1])
-  const guest = await anon.post('/api/orders', guestBody)
-  expect(O, 'anon', 'guest places a COD order', guest, 201, guest.data?.order?.userId === null)
+  const guest = await buyer.post('/api/orders', guestBody)
+  expect(O, 'customer', 'another customer places a COD order', guest, 201, !!ctx.buyerId && guest.data?.order?.userId === ctx.buyerId)
+  expect(O, 'anon', 'signed out: sign in or create an account first', await anon.post('/api/orders', orderBody(ctx.pool[1])), 401)
   ctx.guestOrder = guest.data?.order
   ctx.guestEmail = guestBody.email
   if (ctx.guestOrder) createdOrders.add(ctx.guestOrder.id)
   const ad = await admin.post('/api/orders', orderBody(ctx.pool[2]))
   expect(O, 'admin', 'admin can check out like anyone', ad, 201)
   if (ad.data?.order) createdOrders.add(ad.data.order.id)
-  const empty = await anon.post('/api/orders', { ...orderBody(ctx.v), lines: [] })
-  expect(O, 'anon', 'empty bag', empty, 422)
-  expect(O, 'anon', 'invalid address', await anon.post('/api/orders', { ...orderBody(ctx.v), address: { firstName: '' } }), 422)
-  expect(O, 'anon', 'unknown payment method', await anon.post('/api/orders', { ...orderBody(ctx.v), paymentMethod: 'paypal' }), 422)
-  expect(O, 'anon', 'currency the shop does not sell in', await anon.post('/api/orders', { ...orderBody(ctx.v), currency: 'JPY' }), 400)
-  const unknownVariant = await anon.post('/api/orders', { ...orderBody(ctx.v), lines: [{ variantId: MISSING, quantity: 1 }] })
-  check(O, 'anon', 'unknown variant refused (4xx, no order)', unknownVariant.status >= 400 && unknownVariant.status < 500, { status: unknownVariant.status, body: brief(unknownVariant.data) })
+  const empty = await buyer.post('/api/orders', { ...orderBody(ctx.v), lines: [] })
+  expect(O, 'customer', 'empty bag', empty, 422)
+  expect(O, 'customer', 'invalid address', await buyer.post('/api/orders', { ...orderBody(ctx.v), address: { firstName: '' } }), 422)
+  expect(O, 'customer', 'unknown payment method', await buyer.post('/api/orders', { ...orderBody(ctx.v), paymentMethod: 'paypal' }), 422)
+  expect(O, 'customer', 'currency the shop does not sell in', await buyer.post('/api/orders', { ...orderBody(ctx.v), currency: 'JPY' }), 400)
+  const unknownVariant = await buyer.post('/api/orders', { ...orderBody(ctx.v), lines: [{ variantId: MISSING, quantity: 1 }] })
+  check(O, 'customer', 'unknown variant refused (4xx, no order)', unknownVariant.status >= 400 && unknownVariant.status < 500, { status: unknownVariant.status, body: brief(unknownVariant.data) })
   if (!RZP_ON) {
-    const online = await anon.post('/api/orders', { ...orderBody(ctx.v), paymentMethod: 'razorpay' })
-    expect(O, 'anon', 'online payment while not available', online, 400)
+    const online = await buyer.post('/api/orders', { ...orderBody(ctx.v), paymentMethod: 'razorpay' })
+    expect(O, 'customer', 'online payment while not available', online, 400)
   }
-  expect(O, 'anon', 'text/plain body', await anon.post('/api/orders', JSON.stringify(orderBody(ctx.v))), 415)
-  expect(O, 'anon', 'cross-site Origin', await anon.post('/api/orders', orderBody(ctx.v), EVIL), 403)
+  expect(O, 'customer', 'text/plain body', await buyer.post('/api/orders', JSON.stringify(orderBody(ctx.v))), 415)
+  expect(O, 'customer', 'cross-site Origin', await buyer.post('/api/orders', orderBody(ctx.v), EVIL), 403)
 
   const OL = 'GET /api/orders'
   expect(OL, 'anon', 'signed out', await anon.get('/api/orders'), 401)
@@ -670,7 +676,7 @@ async function paymentRoutes() {
     const again = await shopper.post(`/api/orders/${o?.id}/payment`, proof)
     expect(P, 'customer', 'confirming again is idempotent', again, 200, again.data?.confirmed === true)
 
-    const held2 = await anon.post('/api/orders', { ...orderBody(ctx.pool[3]), paymentMethod: 'razorpay' })
+    const held2 = await buyer.post('/api/orders', { ...orderBody(ctx.pool[3]), paymentMethod: 'razorpay' })
     const o2 = held2.data?.order
     if (o2) createdOrders.add(o2.id)
     expect(PC, 'anon', 'wrong Razorpay order id', await anon.post(`/api/orders/${o2?.id}/payment/cancel`, { razorpayOrderId: 'order_000000000000' }), 404)
@@ -679,7 +685,7 @@ async function paymentRoutes() {
     const c2 = await shopper.post(`/api/orders/${o?.id}/payment/cancel`, { razorpayOrderId: rzpId })
     expect(PC, 'customer', 'cancel on a paid order changes nothing', c2, 200, c2.data?.result === 'paid')
 
-    const held3 = await anon.post('/api/orders', { ...orderBody(ctx.pool[3]), paymentMethod: 'razorpay' })
+    const held3 = await buyer.post('/api/orders', { ...orderBody(ctx.pool[3]), paymentMethod: 'razorpay' })
     const o3 = held3.data?.order
     if (o3) createdOrders.add(o3.id)
     const { payment } = pay(held3.data?.payment?.razorpayOrderId, 'captured')

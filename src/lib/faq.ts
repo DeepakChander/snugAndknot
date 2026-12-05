@@ -14,7 +14,7 @@ export function faqGroups({ commerce, store, reviews }: Pick<SiteSettings, 'comm
     {
       name: 'Ordering',
       items: [
-        { q: 'How do I place an order?', a: 'Choose your size on a product page, add it to your bag and go to checkout. You can check out as a guest or sign in to earn points and see your orders in one place.' },
+        { q: 'How do I place an order?', a: 'Choose your size on a product page, add it to your bag and go to checkout. At checkout you sign in, or create an account in a minute, then pay. Every order you place is saved in your account, and you earn points on it.' },
         {
           q: 'How do I pay?',
           a: commerce.onlinePaymentsEnabled

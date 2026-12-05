@@ -46,6 +46,7 @@ export default function CheckoutView() {
   const couponCode = useCartStore((s) => s.couponCode)
   const clearCart = useCartStore((s) => s.clearCart)
   const user = useAuthStore((s) => s.user)
+  const authStatus = useAuthStore((s) => s.status)
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const { commerce, store } = useSettings()
   const money = useMoney()
@@ -169,10 +170,15 @@ export default function CheckoutView() {
         sessionStorage.removeItem(DRAFT_KEY)
       } catch {}
       clearCart()
-      if (user) void useAuthStore.getState().fetchSession()
+      void useAuthStore.getState().fetchSession()
       router.push(`/checkout/confirmed?order=${encodeURIComponent(order.orderNumber)}`)
     } catch (err) {
       setPlacing(false)
+      // The session ended while the form was open: show the sign-in step again.
+      if (err instanceof ApiError && err.status === 401) {
+        useAuthStore.getState().setUser(null)
+        return
+      }
       if (err instanceof ApiError) {
         setFormError(err.message)
         if (err.fields) {
@@ -242,6 +248,38 @@ export default function CheckoutView() {
     )
   }
 
+  // Orders belong to an account (the server refuses them otherwise), so a signed-out shopper
+  // signs in or creates an account first. The bag stays as it is while they do.
+  if (!user) {
+    if (authStatus !== 'ready') return <div className="min-h-[100svh] bg-ivory pt-nav" />
+    return (
+      <div className="bg-ivory pb-28 pt-nav text-ink">
+        <div className="container-wide grid grid-cols-1 gap-12 pt-10 md:pt-14 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
+          <div>
+            <h1 className="text-display">Checkout</h1>
+            <section className="mt-10 border-t border-ink/10 py-9" aria-labelledby="co-signin-title">
+              <h2 id="co-signin-title" className="text-[1.25rem] font-medium">
+                Sign in to continue
+              </h2>
+              <p className="mt-4 max-w-lg text-stone">Sign in to your account to pay. New here? Create an account in a minute. Your bag is saved, and every order you place shows in your account.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button size="lg" arrow onClick={() => openAuthModal('login')}>
+                  Sign in
+                </Button>
+                <Button size="lg" variant="outline" onClick={() => openAuthModal('signup')}>
+                  Create an account
+                </Button>
+              </div>
+            </section>
+          </div>
+          <div className="lg:sticky lg:top-[calc(var(--nav-offset)+1.5rem)] lg:self-start">
+            <OrderSummary quote={quote} loading={loading} compact />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const standardFree = (quote ? quote.subtotal - quote.discount : 0) >= cur.freeShippingThreshold && cur.freeShippingThreshold > 0
 
   return (
@@ -257,17 +295,9 @@ export default function CheckoutView() {
             <Step
               n={1}
               title="Contact"
-              aside={
-                !user ? (
-                  <button type="button" onClick={() => openAuthModal('login')} className="link-wipe text-sm">
-                    Sign in
-                  </button>
-                ) : (
-                  <span className="text-sm text-stone">Signed in as {user.name}</span>
-                )
-              }
+              aside={<span className="text-sm text-stone">Signed in as {user.name}</span>}
             >
-              <Field id="co-email" label="Email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} error={errors.email} hint={!user ? 'Order updates are tied to this address. Sign in to earn points.' : undefined} />
+              <Field id="co-email" label="Email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} error={errors.email} hint="Order updates go to this address." />
             </Step>
 
             <Step n={2} title="Delivery address">
