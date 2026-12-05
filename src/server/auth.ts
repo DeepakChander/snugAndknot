@@ -169,11 +169,11 @@ export async function findUserByEmail(email: string) {
   return rows[0] ?? null
 }
 
-export async function createUser(input: { name: string; email: string; password: string; role?: UserRole; points?: number }) {
+export async function createUser(input: { name: string; email: string; password: string; role?: UserRole; points?: number; phone?: string | null }) {
   const rows = await query(
-    `INSERT INTO users (id, email, name, password_hash, role, points)
-     VALUES ($1, lower($2), $3, $4, $5, $6) RETURNING *`,
-    [newId('usr'), input.email.trim(), input.name.trim(), await hashPassword(input.password), input.role ?? 'customer', input.points ?? 0]
+    `INSERT INTO users (id, email, name, password_hash, role, points, phone)
+     VALUES ($1, lower($2), $3, $4, $5, $6, $7) RETURNING *`,
+    [newId('usr'), input.email.trim(), input.name.trim(), await hashPassword(input.password), input.role ?? 'customer', input.points ?? 0, input.phone?.trim() || null]
   )
   return rows[0]
 }

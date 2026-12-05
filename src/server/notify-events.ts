@@ -468,7 +468,7 @@ export const customerSignedUp = safely('customerSignedUp', async (user: PublicUs
     intro: `${user.name} created an account. That makes ${n} customer accounts.`,
     tags: ['New account'],
     replyTo: user.email,
-    sections: [{ fields: [['Name', user.name], ['Email', user.email], ['Welcome points', user.points]] }],
+    sections: [{ fields: [['Name', user.name], ['Email', user.email], ['Mobile', user.phone || 'Not given'], ['Welcome points', user.points]] }],
     action: { label: 'Open customers', path: '/admin/customers' },
   })
 })

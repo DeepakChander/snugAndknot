@@ -26,6 +26,7 @@ export default function AuthModal() {
   const { store, signInCodes } = useSettings()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -52,7 +53,7 @@ export default function AuthModal() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const ok = authMode === 'signup' ? await signup(name, email, password) : await login(email, password)
+    const ok = authMode === 'signup' ? await signup(name, email, phone, password) : await login(email, password)
     setBusy(false)
     if (ok) {
       welcome(authMode === 'signup')
@@ -77,7 +78,7 @@ export default function AuthModal() {
   async function checkCode(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const res = await verifyCode(email, code, isNew ? name : undefined)
+    const res = await verifyCode(email, code, isNew ? { name, phone } : undefined)
     setBusy(false)
     if (res) {
       welcome(res.created)
@@ -216,7 +217,12 @@ export default function AuthModal() {
                         Change
                       </button>
                     </p>
-                    {isNew ? <Field label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors.name} hint="For your new account and your orders." /> : null}
+                    {isNew ? (
+                      <>
+                        <Field label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors.name} hint="For your new account and your orders." />
+                        <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} error={fieldErrors.phone} hint="For updates about your orders." />
+                      </>
+                    ) : null}
                     <Field
                       label="Code"
                       inputMode="numeric"
@@ -272,6 +278,9 @@ export default function AuthModal() {
                       error={fieldErrors.email}
                       {...(authMode === 'login' ? { 'data-autofocus': true } : {})}
                     />
+                    {authMode === 'signup' ? (
+                      <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} error={fieldErrors.phone} hint="For updates about your orders." />
+                    ) : null}
                     <Field
                       label="Password"
                       type={showPw ? 'text' : 'password'}

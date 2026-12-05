@@ -204,7 +204,7 @@ async function main() {
   check('FAQ now describes paying online', faqOn.data.includes('Pay online at checkout'))
 
   console.log('\nPaying online (signed-in customer, auto-capture off)')
-  await shopper.post('/api/auth/signup', { name: 'Ada Loom', email: `rzp-shopper-${stamp}@example.com`, password: 'knit-and-purl-9' })
+  await shopper.post('/api/auth/signup', { name: 'Ada Loom', email: `rzp-shopper-${stamp}@example.com`, phone: '+91 98765 43210', password: 'knit-and-purl-9' })
   const pointsBefore = (await shopper.get('/api/auth/me')).data.user.points
   const stockA = await stock(vA.id)
   const p1 = await shopper.post('/api/orders', { ...orderBody(vA), email: `rzp-shopper-${stamp}@example.com` })

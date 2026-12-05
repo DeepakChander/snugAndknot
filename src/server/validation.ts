@@ -85,10 +85,26 @@ const newPassword = z
   .refine((v) => !COMMON_PASSWORDS.has(v.toLowerCase()), 'That password is too common. Choose something harder to guess.')
   .refine((v) => new Set(v).size >= 4, 'Use a less repetitive password')
 
+/**
+ * A mobile number for a new account: 8 to 15 digits, with or without the country code, and only
+ * the characters people type in a phone number (digits, spaces, +, -, brackets, dots).
+ */
+export const PHONE_MESSAGE = 'Enter your mobile number (8 to 15 digits)'
+export const phoneSchema = text()
+  .trim()
+  .min(1, 'Mobile number is required')
+  .max(40, PHONE_MESSAGE)
+  .refine((v) => /^[0-9+\-().\s]+$/.test(v), PHONE_MESSAGE)
+  .refine((v) => {
+    const digits = v.replace(/\D/g, '').length
+    return digits >= 8 && digits <= 15
+  }, PHONE_MESSAGE)
+
 export const signupSchema = z
   .object({
     name: required(80, 'Name'),
     email: emailSchema,
+    phone: phoneSchema,
     password: newPassword,
   })
   .refine((v) => v.password.toLowerCase() !== v.email && v.password.toLowerCase() !== v.email.split('@')[0], {
@@ -101,7 +117,7 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(200),
 })
 
-/** Sign in by email code: ask for a code, then send it back (with a name when the account is new). */
+/** Sign in by email code: ask for a code, then send it back (with a name and mobile number when the account is new). */
 export const otpRequestSchema = z.object({ email: emailSchema })
 export const otpVerifySchema = z.object({
   email: emailSchema,
@@ -110,6 +126,8 @@ export const otpVerifySchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'Enter the 6-digit code from the email'),
   name: trimmed(80).optional(),
+  /** Needed only when the code creates a new account; the route checks that. */
+  phone: phoneSchema.optional(),
 })
 
 export const profileSchema = z.object({
