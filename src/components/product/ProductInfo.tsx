@@ -17,6 +17,7 @@ import { WishlistButton } from '@/components/store/ProductCard'
 import { QtyStepper } from '@/components/chrome/CartDrawer'
 import { PackageIcon, ReturnIcon, RulerIcon, ShieldIcon, TruckIcon } from '@/components/kit/icons'
 import SizeGuideTable from './SizeGuideTable'
+import ProductVideo from './ProductVideo'
 import { api, ApiError } from '@/lib/api'
 import { cn, discountPercent } from '@/lib/format'
 import type { ColorSibling, Product, RatingSummary } from '@/types/commerce'
@@ -254,6 +255,7 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
 
       <div className="mt-8">
         <AccordionItem title="Description" defaultOpen>
+          <ProductVideo url={product.details.video} title={product.title} />
           <p>{product.description}</p>
         </AccordionItem>
         {product.details.fabric || product.details.fit || product.details.features?.length ? (

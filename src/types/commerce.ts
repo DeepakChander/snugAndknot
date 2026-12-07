@@ -32,6 +32,12 @@ export interface ProductDetails {
    * product page shows their colours beside this one's, each linking to that piece.
    */
   colorGroup?: string
+  /**
+   * A video of the piece (Admin → product → Video): one uploaded from the computer (/api/media/vid_…)
+   * or a link (.mp4/.webm/.mov file, YouTube, Instagram). Shown in the product page's description;
+   * an uploaded video or file plays on its own, muted and looping.
+   */
+  video?: string
 }
 
 /** Another colour of the same style: a piece in the same colour group. */

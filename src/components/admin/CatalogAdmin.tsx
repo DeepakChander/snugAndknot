@@ -557,7 +557,7 @@ export function MediaAdmin({ media }: { media: MediaItem[] }) {
 
   return (
     <>
-      <PageHeader title="Media" description="Images uploaded here are stored in your database and can be used for products, collections and categories. JPEG, PNG, WebP, AVIF or GIF up to 4 MB." actions={<Btn loading={uploading} onClick={() => file.current?.click()}>Upload images</Btn>} />
+      <PageHeader title="Media" description="Images uploaded here are stored in your database and can be used for products, collections and categories. JPEG, PNG, WebP, AVIF or GIF up to 4 MB. Videos uploaded for the home page reels or a product also appear here." actions={<Btn loading={uploading} onClick={() => file.current?.click()}>Upload images</Btn>} />
       <input ref={file} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif" className="hidden" onChange={(e) => (upload(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
       <div
         onDragOver={(e) => (e.preventDefault(), setDrag(true))}
@@ -576,14 +576,18 @@ export function MediaAdmin({ media }: { media: MediaItem[] }) {
           {media.map((m) => (
             <figure key={m.id} className="overflow-hidden rounded-2xl border border-ink/10 bg-white">
               <div className="relative aspect-square bg-parchment">
-                <Image src={m.url} alt={m.filename} fill sizes="20vw" className="object-cover" unoptimized />
+                {m.mime.startsWith('video/') ? (
+                  <video src={`${m.url}#t=0.1`} muted loop playsInline preload="metadata" onMouseEnter={(e) => e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} className="absolute inset-0 h-full w-full object-cover" />
+                ) : (
+                  <Image src={m.url} alt={m.filename} fill sizes="20vw" className="object-cover" unoptimized />
+                )}
               </div>
               <figcaption className="space-y-2 p-3">
                 <p className="truncate text-xs" title={m.filename}>
                   {m.filename}
                 </p>
                 <p className="text-[11px] text-stone">
-                  {(m.size / 1024).toFixed(0)} KB · {formatDate(m.createdAt)}
+                  {m.mime.startsWith('video/') ? `Video · ${(m.size / 1024 / 1024).toFixed(1)} MB` : `${(m.size / 1024).toFixed(0)} KB`} · {formatDate(m.createdAt)}
                 </p>
                 <div className="flex gap-1">
                   <Btn
@@ -591,12 +595,12 @@ export function MediaAdmin({ media }: { media: MediaItem[] }) {
                     variant="outline"
                     onClick={async () => {
                       await navigator.clipboard?.writeText(m.url).catch(() => {})
-                      addToast('Image URL copied.')
+                      addToast('URL copied.')
                     }}
                   >
                     Copy URL
                   </Btn>
-                  <Btn size="sm" variant="ghost" className="text-error" loading={busy} onClick={() => confirmAction('Delete this image? Anything still using it will show a broken image.') && run('DELETE', `/api/admin/media/${m.id}`, undefined, 'Image deleted.')}>
+                  <Btn size="sm" variant="ghost" className="text-error" loading={busy} onClick={() => confirmAction(m.mime.startsWith('video/') ? 'Delete this video? Anywhere still using it (a reel, a product) will show nothing.' : 'Delete this image? Anything still using it will show a broken image.') && run('DELETE', `/api/admin/media/${m.id}`, undefined, m.mime.startsWith('video/') ? 'Video deleted.' : 'Image deleted.')}>
                     Delete
                   </Btn>
                 </div>
