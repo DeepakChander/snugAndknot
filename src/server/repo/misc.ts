@@ -117,13 +117,69 @@ export async function saveMedia(filename: string, mime: string, data: Buffer): P
 }
 
 export async function getMedia(id: string): Promise<{ mime: string; data: Buffer } | null> {
-  const rows = await query<{ mime: string; data: Buffer | Uint8Array }>('SELECT mime, data FROM media WHERE id = $1', [id])
+  const rows = await query<{ mime: string; data: Buffer | Uint8Array }>('SELECT mime, data FROM media WHERE id = $1 AND parts = 0', [id])
   if (!rows[0]) return null
   return { mime: rows[0].mime, data: Buffer.from(rows[0].data) }
 }
 
+/* Videos: stored in parts (see migration 24), each small enough for one request on Vercel. */
+
+export const VIDEO_MAX_BYTES = 50 * 1024 * 1024
+export const VIDEO_PART_BYTES = 3 * 1024 * 1024
+export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'] as const
+
+/** Starts a video upload: the row exists, not yet playable, until every part has arrived. */
+export async function startVideo(filename: string, mime: string, size: number): Promise<{ id: string; parts: number; partBytes: number }> {
+  // An upload left unfinished (tab closed mid-way) is cleared out after a day.
+  await query(`DELETE FROM media WHERE ready = false AND created_at < now() - interval '1 day'`)
+  const id = newId('vid')
+  const parts = Math.ceil(size / VIDEO_PART_BYTES)
+  await query('INSERT INTO media (id, filename, mime, size, data, parts, part_bytes, ready) VALUES ($1, $2, $3, $4, $5, $6, $7, false)', [
+    id,
+    filename.slice(0, 200),
+    mime,
+    size,
+    Buffer.alloc(0),
+    parts,
+    VIDEO_PART_BYTES,
+  ])
+  return { id, parts, partBytes: VIDEO_PART_BYTES }
+}
+
+export type VideoMeta = { id: string; filename: string; mime: string; size: number; parts: number; partBytes: number; ready: boolean }
+
+export async function getVideoMeta(id: string): Promise<VideoMeta | null> {
+  const [r] = await query('SELECT id, filename, mime, size, parts, part_bytes, ready FROM media WHERE id = $1 AND parts > 0', [id])
+  if (!r) return null
+  return { id: r.id as string, filename: r.filename as string, mime: r.mime as string, size: Math.trunc(num(r.size)), parts: Math.trunc(num(r.parts)), partBytes: Math.trunc(num(r.part_bytes)), ready: r.ready === true }
+}
+
+/** The length part `seq` of a video must have: full parts, then whatever is left in the last. */
+export const partLength = (v: Pick<VideoMeta, 'size' | 'parts' | 'partBytes'>, seq: number) => (seq === v.parts - 1 ? v.size - v.partBytes * (v.parts - 1) : v.partBytes)
+
+export async function saveVideoPart(id: string, seq: number, data: Buffer): Promise<void> {
+  await query('INSERT INTO media_parts (media_id, seq, data) VALUES ($1, $2, $3) ON CONFLICT (media_id, seq) DO UPDATE SET data = EXCLUDED.data', [id, seq, data])
+}
+
+/** Marks the video playable when every part is there with the right total size; false otherwise. */
+export async function finishVideo(id: string): Promise<boolean> {
+  const rows = await query(
+    `UPDATE media m SET ready = true
+       FROM (SELECT count(*) AS n, COALESCE(sum(length(data)), 0) AS bytes FROM media_parts WHERE media_id = $1) p
+      WHERE m.id = $1 AND m.parts > 0 AND p.n = m.parts AND p.bytes = m.size
+      RETURNING m.id`,
+    [id]
+  )
+  return rows.length > 0
+}
+
+export async function getVideoPart(id: string, seq: number): Promise<Buffer | null> {
+  const [r] = await query<{ data: Buffer | Uint8Array }>('SELECT data FROM media_parts WHERE media_id = $1 AND seq = $2', [id, seq])
+  return r ? Buffer.from(r.data) : null
+}
+
 export async function listMedia() {
-  const rows = await query('SELECT id, filename, mime, size, created_at FROM media ORDER BY created_at DESC LIMIT 200')
+  const rows = await query('SELECT id, filename, mime, size, created_at FROM media WHERE ready ORDER BY created_at DESC LIMIT 200')
   return rows.map((r) => ({
     id: r.id as string,
     url: `/api/media/${r.id}`,

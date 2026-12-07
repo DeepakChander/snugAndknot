@@ -2,7 +2,8 @@
  * Video links the admin can paste into the home page video wall, and what each one becomes.
  * Pure and dependency-free: the zod schema, the admin preview and the storefront all use it.
  *
- *  - file:      an https:// (or /site/path) .mp4, .webm or .mov → a native muted, looping <video>
+ *  - file:      an https:// (or /site/path) .mp4, .webm or .mov, or a video uploaded in the admin
+ *               (/api/media/vid_…) → a native muted, looping <video>
  *  - youtube:   a YouTube video or Short → a youtube-nocookie.com embed
  *  - instagram: an Instagram post or reel → Instagram's own embedded player (the cover in the tile,
  *               playable in the viewer)
@@ -24,6 +25,9 @@ export const MAX_WALL_VIDEOS = 48
 export const MAX_WALL_PRODUCTS = 12
 
 const FILE_EXT = /\.(mp4|webm|mov)$/i
+/** A video uploaded in the admin (Admin → Media, or the upload button beside a video link). */
+const UPLOADED = /^\/api\/media\/vid_[a-f0-9]{20}$/
+export const isUploadedVideo = (v: string) => UPLOADED.test((v ?? '').trim())
 const YT_ID = /^[A-Za-z0-9_-]{11}$/
 const YT_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'])
 const IG_HOSTS = new Set(['instagram.com', 'www.instagram.com'])
@@ -40,7 +44,7 @@ export function detectVideo(input: string): VideoSource | null {
   if (raw.startsWith('/')) {
     if (!isLocalPath(raw)) return null
     const path = raw.split(/[?#]/)[0]
-    return FILE_EXT.test(path) ? { kind: 'file', src: raw } : null
+    return FILE_EXT.test(path) || UPLOADED.test(path) ? { kind: 'file', src: raw } : null
   }
 
   let u: URL
@@ -79,7 +83,7 @@ export function detectVideo(input: string): VideoSource | null {
 }
 
 export const VIDEO_KIND_LABEL: Record<VideoKind, string> = {
-  file: 'Video file',
+  file: 'Video file (plays on its own)',
   youtube: 'YouTube',
   instagram: 'Instagram',
 }

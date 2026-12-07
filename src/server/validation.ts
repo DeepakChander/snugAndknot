@@ -5,6 +5,8 @@ import { SHOWCASE_MAX } from '@/lib/showcase'
 import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
 
+const VIDEO_URL_HELP = 'Upload a video, or use an https:// link to an .mp4, .webm or .mov file, a YouTube video or Short, or an Instagram post or reel'
+
 /**
  * Removes characters that are invisible but dangerous in stored text: control characters
  * (other than tab and line breaks) and the Unicode direction overrides used to disguise text
@@ -257,6 +259,10 @@ export const productSchema = z
         colorGroup: trimmed(60)
           .transform((v) => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''))
           .optional(),
+        video: trimmed(500)
+          .refine((v) => v === '' || detectVideo(v) !== null, VIDEO_URL_HELP)
+          .transform((v) => v || undefined)
+          .optional(),
       })
       .default({}),
     vendor: trimmed(80).default('Snug&Knot'),
@@ -445,7 +451,6 @@ export const customerPatchSchema = z.object({
 export const messagePatchSchema = z.object({ status: z.enum(['new', 'read', 'archived']) })
 export const returnPatchSchema = z.object({ status: z.enum(['pending', 'approved', 'rejected', 'received', 'refunded']) })
 
-const VIDEO_URL_HELP = 'Use an https:// link to an .mp4, .webm or .mov file, a YouTube video or Short, or an Instagram post or reel'
 const wallItem = z
   .object({
     id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,40}$/, 'Invalid id'),

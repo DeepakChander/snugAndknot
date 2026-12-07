@@ -707,7 +707,7 @@ function changedFields(before: object, after: object, ignore: string[] = []): Fi
 }
 
 export const catalogChanged = safely('catalogChanged', async (
-  kind: 'Product' | 'Category' | 'Collection' | 'Discount code' | 'Image',
+  kind: 'Product' | 'Category' | 'Collection' | 'Discount code' | 'Image' | 'Video',
   action: 'created' | 'updated' | 'deleted',
   label: string,
   by: string,

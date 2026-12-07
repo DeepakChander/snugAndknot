@@ -710,6 +710,28 @@ UPDATE products SET details = jsonb_set(COALESCE(details, '{}'::jsonb), '{colorG
    AND COALESCE(details->>'colorGroup', '') = '';
 `,
   },
+  {
+    version: 24,
+    name: 'uploaded-videos',
+    // Videos uploaded in the admin (home page reels, product videos; 2026-12-07). A request on Vercel
+    // carries at most 4.5 MB, so a video goes up in parts of a few MB each (media_parts) and is
+    // served back the same way, one part per range request. A video's media row keeps the name,
+    // type and size with an empty `data`; `ready` turns true once every part has arrived. Images
+    // are unchanged: one row, the bytes in `data`.
+    sql: `
+ALTER TABLE media DROP CONSTRAINT IF EXISTS media_mime_check;
+ALTER TABLE media ADD CONSTRAINT media_mime_check CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'));
+ALTER TABLE media ADD COLUMN IF NOT EXISTS parts INTEGER NOT NULL DEFAULT 0 CHECK (parts >= 0);
+ALTER TABLE media ADD COLUMN IF NOT EXISTS part_bytes INTEGER NOT NULL DEFAULT 0 CHECK (part_bytes >= 0);
+ALTER TABLE media ADD COLUMN IF NOT EXISTS ready BOOLEAN NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS media_parts (
+  media_id    TEXT NOT NULL REFERENCES media (id) ON DELETE CASCADE,
+  seq         INTEGER NOT NULL CHECK (seq >= 0),
+  data        BYTEA NOT NULL,
+  PRIMARY KEY (media_id, seq)
+);
+`,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

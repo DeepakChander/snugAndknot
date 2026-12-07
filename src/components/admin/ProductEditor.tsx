@@ -9,6 +9,7 @@ import { useCurrency, useMoney } from '@/components/providers/SettingsProvider'
 import { currencySymbol } from '@/lib/currency'
 import { Badge, Btn, Card, Input, PageHeader, Select, STATUS_TONE, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { MediaLibrary, uploadImage } from './ImagePicker'
+import { VideoField } from './VideoField'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/format'
 import type { Category, ColorSwatch, Gender, PriceBook, Product, ProductImage, ProductStatus } from '@/types/commerce'
@@ -32,6 +33,7 @@ interface Draft {
   images: ProductImage[]
   colors: ColorSwatch[]
   colorGroup: string
+  video: string
   fabric: string
   fit: string
   care: string
@@ -72,6 +74,7 @@ function toDraft(p: Product | null): Draft {
     images: p?.images ?? [],
     colors: p?.colors ?? [],
     colorGroup: p?.details.colorGroup ?? '',
+    video: p?.details.video ?? '',
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -147,6 +150,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
         care: d.care || undefined,
         sustainability: d.sustainability || undefined,
         colorGroup: d.colorGroup.trim() || undefined,
+        video: d.video.trim() || undefined,
         features: d.features
           .split('\n')
           .map((s) => s.trim())
@@ -362,6 +366,11 @@ export default function ProductEditor({ product, categories }: { product: Produc
               <p className="text-sm text-stone">No images yet. The first image is used on product cards.</p>
             )}
             {err('images') ? <p className="mt-2 text-xs text-error">{err('images')}</p> : null}
+          </Card>
+
+          <Card title="Video">
+            <VideoField label="Product video (optional)" value={d.video} error={err('details.video')} onChange={(v) => set('video', v)} />
+            <p className="mt-3 text-xs text-stone">Shown in the description on the product page, so shoppers can see how the piece looks and moves. Upload a short clip from your computer and it plays on its own, muted, on a loop. Each product can have its own video; leave empty for none.</p>
           </Card>
 
           <Card title="Pricing">

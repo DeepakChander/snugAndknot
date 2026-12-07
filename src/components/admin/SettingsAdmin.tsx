@@ -13,7 +13,7 @@ import { SHOWCASE_MAX } from '@/lib/showcase'
 import { heroCopy } from '@/lib/hero-copy'
 import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
 import { MAX_REELS } from '@/lib/reels'
-import { detectVideo } from '@/lib/video'
+import { VideoField } from './VideoField'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -872,7 +872,7 @@ function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
       <Card className="mt-6">
         <Section
           title="Instagram reels"
-          description="A short heading, then the reels two to a row on the home page (no captions on the reels themselves). Paste the link of an Instagram reel (it plays when tapped), a YouTube video, or an .mp4 file (these play on their own, muted). Instagram does not let its reels start on their own, and a reel with licensed music only opens on Instagram: for those, use the video file."
+          description="A short heading, then the reels two to a row on the home page (no captions on the reels themselves). For each reel, upload the video from your computer (it plays on its own, muted, on a loop) or paste a link: a YouTube video or .mp4 file also plays on its own; an Instagram reel plays only when tapped, and one with licensed music only opens on Instagram."
         >
           <Toggle checked={d.enabled} onChange={(v) => s.setDraft({ ...d, enabled: v })} label="Show the reels on the home page" />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -881,20 +881,9 @@ function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
           </div>
           <Textarea label="Line under the heading" rows={2} value={d.text} error={s.err.text} onChange={(e) => s.setDraft({ ...d, text: e.target.value })} hint="Leave empty to hide. The Follow on Instagram link uses the Instagram address in Store." />
           <div className="space-y-3">
-            {d.links.map((l, i) => {
-              const kind = l.trim() ? detectVideo(l)?.kind : undefined
-              return (
-                <div key={i} className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      label={`Reel ${i + 1}`}
-                      value={l}
-                      error={s.err[`links.${i}`] ?? (l.trim() && !kind ? 'Not a video link we can play' : undefined)}
-                      hint={kind === 'instagram' ? 'Instagram: plays when tapped.' : kind === 'youtube' ? 'YouTube: plays on its own, muted.' : kind === 'file' ? 'Video file: plays on its own, muted.' : undefined}
-                      onChange={(e) => setLink(i, e.target.value)}
-                      placeholder="https://www.instagram.com/reel/…"
-                    />
-                  </div>
+            {d.links.map((l, i) => (
+              <div key={i} className="rounded-xl border border-ink/10 bg-white/60 p-3">
+                <VideoField label={`Reel ${i + 1}`} value={l} error={s.err[`links.${i}`]} onChange={(v) => setLink(i, v)} placeholder="Upload a video, or paste an Instagram, YouTube or .mp4 link">
                   <Btn size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move reel ${i + 1} up`}>
                     ↑
                   </Btn>
@@ -904,9 +893,9 @@ function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
                   <Btn size="sm" variant="ghost" className="text-error" onClick={() => s.setDraft({ ...d, links: d.links.filter((_, j) => j !== i) })}>
                     Remove
                   </Btn>
-                </div>
-              )
-            })}
+                </VideoField>
+              </div>
+            ))}
             <Btn size="sm" variant="outline" disabled={d.links.length >= MAX_REELS} onClick={() => s.setDraft({ ...d, links: [...d.links, ''] })}>
               Add a reel
             </Btn>

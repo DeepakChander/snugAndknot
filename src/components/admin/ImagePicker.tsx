@@ -8,7 +8,7 @@ import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { Btn } from './ui'
 import { cn } from '@/lib/format'
 
-type MediaItem = { id: string; url: string; filename: string; size: number }
+type MediaItem = { id: string; url: string; filename: string; mime: string; size: number }
 
 const MAX = 4 * 1024 * 1024
 
@@ -27,7 +27,8 @@ export function MediaLibrary({ open, onClose, onPick }: { open: boolean; onClose
   useEffect(() => {
     if (!open) return
     api<{ media: MediaItem[] }>('/api/admin/media')
-      .then((r) => setItems(r.media))
+      // Videos live in the same library; this picker is for images.
+      .then((r) => setItems(r.media.filter((m) => m.mime.startsWith('image/'))))
       .catch(() => setItems([]))
   }, [open])
   const builtIn = [
