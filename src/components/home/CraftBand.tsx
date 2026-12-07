@@ -6,15 +6,16 @@ import Reveal from '@/components/motion/Reveal'
 /**
  * About Snug & Knot, on the home page: who we are in a few short lines, with a link to the full story
  * on About. It speaks about the clothes and the people who wear them; the making comes later, on About.
- * The photograph (neutral knits on a rail, Unsplash; see docs/photo-credits.md) has a light tilt.
+ * The photograph (Admin → Settings → Site images → About Snug & Knot; the built-in one is two friends
+ * in easy everyday pieces, Unsplash, see docs/photo-credits.md) has a light tilt.
  */
-export default function CraftBand() {
+export default function CraftBand({ image }: { image: string }) {
   return (
     <section aria-labelledby="craft-title" className="bg-ivory py-[clamp(3.5rem,7vw,6rem)] text-ink">
       <div className="container-wide grid items-center gap-10 md:grid-cols-2 md:gap-16">
         <Tilt className="relative">
           <div className="relative aspect-[4/5] overflow-hidden bg-parchment md:aspect-[4/4.4]">
-            <Image src="/images/about/stock/rail.jpg" alt="Soft neutral knits hanging on a rail beside dried pampas grass" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-[45%_50%]" />
+            <Image src={image} alt={image === "/images/site/friends.jpg" ? "Two friends in easy everyday clothes" : ""} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-[50%_40%]" unoptimized={image.startsWith('/api/media/')} />
           </div>
         </Tilt>
         <Reveal>

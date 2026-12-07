@@ -10,6 +10,7 @@ import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { Button } from '@/components/kit/Button'
 import { Field } from '@/components/kit/Field'
 import { cn } from '@/lib/format'
+import { siteImage } from '@/lib/site-images'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 /** A new code can be asked for after this many seconds. */
@@ -23,7 +24,8 @@ const RESEND_AFTER = 30
 export default function AuthModal() {
   const { isAuthModalOpen, closeAuthModal, authMode, setAuthMode, login, signup, requestCode, verifyCode, clearErrors, error, fieldErrors } = useAuthStore()
   const addToast = useUIStore((s) => s.addToast)
-  const { store, signInCodes } = useSettings()
+  const { store, signInCodes, images } = useSettings()
+  const signInImage = siteImage(images, 'signIn')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -108,7 +110,7 @@ export default function AuthModal() {
     <Overlay open={isAuthModalOpen} onClose={closeAuthModal} label={authMode === 'signup' ? 'Create an account' : 'Sign in'} side="center" className="bg-ivory text-ink">
       <div className="grid md:grid-cols-[1fr_1.1fr]">
         <div className="relative hidden min-h-[560px] overflow-hidden md:block">
-          <Image src="/images/lookbook/quiet-luxury-1.png" alt="" fill sizes="45vw" className="object-cover" />
+          <Image src={signInImage} alt="" fill sizes="45vw" className="object-cover" unoptimized={signInImage.startsWith('/api/media/')} />
           <div className="absolute inset-0 bg-gradient-to-t from-noir/80 via-noir/10 to-transparent" />
           <div className="absolute bottom-8 left-8 right-8 text-bone">
             <p className="text-eyebrow text-bone/70">Members</p>

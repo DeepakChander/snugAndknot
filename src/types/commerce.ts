@@ -4,6 +4,8 @@
  * the store currency.
  */
 
+import type { SiteImages } from '@/lib/site-images'
+
 export type Gender = 'men' | 'women' | 'kids' | 'unisex'
 export type ProductStatus = 'active' | 'draft' | 'archived'
 
@@ -25,6 +27,19 @@ export interface ProductDetails {
   care?: string
   sustainability?: string
   features?: string[]
+  /**
+   * Pieces that are the same style in other colours share this name (Admin → product → Colours): the
+   * product page shows their colours beside this one's, each linking to that piece.
+   */
+  colorGroup?: string
+}
+
+/** Another colour of the same style: a piece in the same colour group. */
+export interface ColorSibling {
+  handle: string
+  title: string
+  color: ColorSwatch
+  available: boolean
 }
 
 /** A price in one of the store's additional currencies. */
@@ -391,11 +406,9 @@ export interface HeroPanel {
 export interface HomeSections {
   /** About Snug & Knot: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
   workshop: boolean
-  /** Two photographs (a woman, a man) after the campaign photograph, under the same headline. */
-  heroPhotos: boolean
   /** Shop by category: four large photograph cards (Men, Women, Kids, Home & Living) right after the hero. Optional: older saves have none and show it. */
   shopCategories?: boolean
-  /** In the details: a grid of knitwear photographs near the end of the page. */
+  /** The lookbook: a grid of photographs near the end of the page (Admin → Settings → Site images). */
   gallery: boolean
   newIn: boolean
   collections: boolean
@@ -492,27 +505,37 @@ export interface SiteSettings {
   seo: SeoSettings
   videos: VideoWallSettings
   showcase: ShowcaseSettings
+  images: SiteImages
+  reels: ReelsSettings
+}
+
+/** The home page's Instagram reels section: the links, in order, shown two to a row. */
+export interface ReelsSettings {
+  enabled: boolean
+  /** Instagram reel or post links, YouTube links, or .mp4 / .webm / .mov files. */
+  links: string[]
 }
 
 /**
- * The client showcase: sample reviews, each tagged Sample, for the home page's reviews section while
- * the shop has no real reviews: through a secret link, and on the live site too when `onSite` is on.
- * The token is never sent to the storefront.
+ * The client showcase: reviews the admin writes for the home page's reviews section while the shop
+ * has no approved reviews. Through the secret link they all show; on the live site only the ones the
+ * admin has marked as a real customer's words (`real`), shown like any review. The token is never
+ * sent to the storefront.
  */
 export interface ShowcaseSettings {
   enabled: boolean
   /** The secret in the link (?showcase=…). Empty: no link yet. */
   token: string
   /**
-   * Also show the sample reviews on the live home page, each card tagged Sample, while the shop has
-   * no real reviews. The first real review approved in Admin → Reviews replaces them.
+   * Show the reviews marked real on the live home page while the shop has no approved reviews. The
+   * first real review approved in Admin → Reviews replaces them.
    */
   onSite: boolean
-  /** The sample reviews the link shows, each tagged Sample (Admin → Settings → Home page → Client showcase). */
+  /** The reviews (Admin → Settings → Home page → Customer reviews). */
   reviews: ShowcaseReview[]
 }
 
-/** One sample review of the client showcase. Never a real review: it is not stored with them and never counts towards a rating. */
+/** One review of the client showcase. It is not stored with the site's own reviews and never counts towards a rating. */
 export interface ShowcaseReview {
   id: string
   author: string
@@ -523,6 +546,8 @@ export interface ShowcaseReview {
   daysAgo: number
   /** The piece it is shown under; empty, or a piece that no longer exists: shown without a piece. */
   productHandle: string
+  /** A real customer's words, entered by the admin: only these show on the live site. Unset: a placeholder to replace. */
+  real?: boolean
 }
 
 export type SettingsKey = keyof SiteSettings

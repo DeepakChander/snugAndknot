@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useSettings } from '@/components/providers/SettingsProvider'
+import { siteImage } from '@/lib/site-images'
 import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/kit/Button'
 import { Field, Select, TextArea } from '@/components/kit/Field'
@@ -14,7 +15,8 @@ import { api, ApiError } from '@/lib/api'
 const TOPICS = ['An order', 'Sizing and fit', 'Returns', 'Care and repairs', 'Press and collaborations', 'Something else']
 
 export default function ContactView() {
-  const { store } = useSettings()
+  const { store, images } = useSettings()
+  const photo = siteImage(images, 'contact')
   const user = useAuthStore((s) => s.user)
   const [form, setForm] = useState({ name: '', email: '', subject: TOPICS[0], message: '' })
   const [busy, setBusy] = useState(false)
@@ -69,7 +71,7 @@ export default function ContactView() {
             ) : null}
           </ul>
           <div className="relative mt-14 hidden aspect-[5/4] overflow-hidden lg:block">
-            <Image src="/images/about/knitting-machines.jpg" alt="" fill sizes="40vw" className="object-cover" />
+            <Image src={photo} alt="" fill sizes="40vw" className="object-cover" unoptimized={photo.startsWith('/api/media/')} />
           </div>
           <p className="mt-8 text-sm text-stone">
             Looking for an order?{' '}

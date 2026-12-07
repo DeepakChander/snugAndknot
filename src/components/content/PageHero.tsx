@@ -34,7 +34,7 @@ export default function PageHero({
         </div>
         {image ? (
           <div className="relative hidden aspect-[4/5] overflow-hidden bg-parchment lg:block">
-            <Image src={image} alt="" fill priority sizes="40vw" className="object-cover" />
+            <Image src={image} alt="" fill priority sizes="40vw" className="object-cover" unoptimized={image.startsWith('/api/media/')} />
           </div>
         ) : null}
       </div>

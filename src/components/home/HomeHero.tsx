@@ -7,24 +7,7 @@ import HeroCarousel, { type HeroSlideView } from './HeroCarousel'
 import HeroMarquee from './HeroMarquee'
 import type { HeroSlide, HomepageSettings } from '@/types/commerce'
 import { heroCopy } from '@/lib/hero-copy'
-
-/**
- * The hero's photographs after the campaign photograph (the kids): a woman and a man, so the first
- * screen shows the whole family. Free stock photographs from Unsplash (Unsplash License: commercial
- * use, no credit needed; sources in docs/photo-credits.md). They fade under the same headline.
- */
-const HERO_PHOTOS: { image: string; position: string }[] = [
-  { image: '/images/lookbook/hero-cream-collar.jpg', position: 'object-[50%_40%]' },
-  { image: '/images/lookbook/hero-fence.jpg', position: 'object-[58%_0%]' },
-]
-
-/**
- * The campaign photograph: a girl and a boy on a plain studio backdrop (Unsplash, see
- * docs/photo-credits.md), widened with the same backdrop on the left so the words sit on calm grey,
- * with a tall cut for phones. A store still pointing at the earlier campaign photograph gets this one.
- */
-const CAMPAIGN = { image: '/images/hero/hero-girl-boy.jpg', mobile: '/images/hero/hero-girl-boy-tall.jpg' }
-const RETIRED_CAMPAIGN = '/images/hero/campaign.webp'
+import { HERO_BANNER } from '@/lib/site-images'
 
 export interface HeroPanelView {
   label: string
@@ -44,11 +27,11 @@ export interface HeroPanelView {
  *
  * The only motion is the copy rising in, a slight zoom on hover and the slideshow's fade.
  */
-export default function HomeHero({ home: saved, storeName, panels, photos, tiles }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; photos: boolean; tiles: boolean }) {
+export default function HomeHero({ home: saved, storeName, panels, tiles }: { home: HomepageSettings; storeName: string; panels: HeroPanelView[]; tiles: boolean }) {
   const home = heroCopy(saved)
   const label = `${storeName}: ${plain(home.heroTitle)}`
   const extra = (home.heroSlides ?? []).filter((s) => s.image)
-  if (home.heroImage || extra.length || photos) return <CampaignHero home={home} label={label} panels={tiles ? panels : []} extra={extra} photos={photos} />
+  if (home.heroImage || extra.length) return <CampaignHero home={home} label={label} panels={tiles ? panels : []} extra={extra} />
 
   return (
     <section aria-label={label} className="bg-ivory pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
@@ -125,9 +108,19 @@ function SlideCopy({ eyebrow, title, subtitle, heading, lead, children }: { eyeb
   const H = heading
   return (
     <>
-      <div className="sk-rise max-w-2xl text-white">
-        {eyebrow ? <p className="mb-3 text-eyebrow text-white/85">{eyebrow}</p> : null}
-        {title ? <H className="font-serif text-[clamp(2.8rem,6.4vw,6rem)] leading-[0.95]">{accent(title)}</H> : null}
+      <div className="sk-rise max-w-3xl text-white">
+        {eyebrow ? (
+          lead ? (
+            // The hero's own line: a thin rule and small spaced capitals.
+            <p className="mb-5 flex items-center gap-4 text-[0.7rem] font-medium uppercase tracking-[0.32em] text-white/85">
+              <span aria-hidden className="h-px w-10 bg-white/70" />
+              {eyebrow}
+            </p>
+          ) : (
+            <p className="mb-3 text-eyebrow text-white/85">{eyebrow}</p>
+          )
+        ) : null}
+        {title ? <H className={cn('font-serif leading-[0.95]', lead ? 'text-[clamp(3rem,7.2vw,7rem)] tracking-[-0.015em] [&_em]:text-white/80' : 'text-[clamp(2.8rem,6.4vw,6rem)]')}>{accent(title)}</H> : null}
         {subtitle ? (
           // The hero's own line is a sentence; a banner's is a short tag line in small capitals.
           <p className={lead ? 'mt-5 max-w-md text-[1rem] leading-relaxed text-white/90 md:text-[1.08rem]' : 'mt-4 text-[0.8rem] uppercase tracking-[0.2em] text-white/85'}>{subtitle}</p>
@@ -139,26 +132,24 @@ function SlideCopy({ eyebrow, title, subtitle, heading, lead, children }: { eyeb
 }
 
 /**
- * The first screen: the campaign photograph and the hero photographs fading one into the next under
- * one headline and its buttons (the copy over the lower left), then any more banners from the admin
- * with their own words. Department tiles, when given, sit in a row under it; a department without a
- * photograph is a text link under the buttons instead.
+ * The first screen: the banner photograph (the built-in one is a softly blurred rail of jackets, so
+ * the words read clearly over it) under the headline and its buttons over the lower left, then any
+ * more banners from the admin with their own words. Department tiles, when given, sit in a row under
+ * it; a department without a photograph is a text link under the buttons instead.
  */
-function CampaignHero({ home, label, panels, extra, photos }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[]; photos: boolean }) {
+function CampaignHero({ home, label, panels, extra }: { home: HomepageSettings; label: string; panels: HeroPanelView[]; extra: HeroSlide[] }) {
   const tiles = panels.filter((p) => p.image)
   const links = panels.filter((p) => !p.image)
   const slides: HeroSlideView[] = []
   if (home.heroImage) {
-    const kids = home.heroImage === CAMPAIGN.image || home.heroImage === RETIRED_CAMPAIGN
+    const builtIn = home.heroImage === HERO_BANNER.image
     slides.push({
-      image: kids ? CAMPAIGN.image : home.heroImage,
-      mobileImage: kids ? CAMPAIGN.mobile : '',
+      image: home.heroImage,
+      mobileImage: builtIn ? HERO_BANNER.mobile : '',
       // People sit in the right half of a campaign photograph (see the hint in the admin), so a phone keeps them in view.
-      position: kids ? 'object-center md:object-[100%_50%]' : 'object-[74%_30%] md:object-[50%_30%]',
+      position: builtIn ? 'object-center md:object-[70%_50%]' : 'object-[74%_30%] md:object-[50%_30%]',
     })
   }
-  // The hero photographs (Admin → Settings → Home page → Hero photographs): right after the campaign photograph.
-  if (photos) for (const p of HERO_PHOTOS) slides.push({ image: p.image, mobileImage: '', position: p.position })
   // The headline is the page's h1 whenever it shows; otherwise the first banner's title is.
   const shared = slides.length > 0
   const sharedCopy = shared ? (

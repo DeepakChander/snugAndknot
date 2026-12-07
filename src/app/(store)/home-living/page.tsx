@@ -5,6 +5,7 @@ import NewsletterForm from '@/components/chrome/NewsletterForm'
 import { getStoreSettings } from '@/server/catalog'
 import { pageMeta } from '@/lib/seo'
 import { HOME_LIVING } from '@/lib/categories'
+import { siteImage } from '@/lib/site-images'
 
 export async function generateMetadata(): Promise<Metadata> {
   // A "coming soon" page: kept out of search results (and the sitemap) until it has pieces.
@@ -21,12 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
  * for it. Until then this page says it is on the way, with the same email sign-up as the other
  * departments that are opening soon.
  */
-export default function HomeLivingPage() {
+export default async function HomeLivingPage() {
+  const photo = siteImage((await getStoreSettings()).images, 'homeLiving')
   return (
     <section aria-labelledby="home-living-title" className="bg-ivory pb-[clamp(4rem,8vw,7rem)] pt-[calc(var(--nav-h)+var(--announce-h,0px))] text-ink">
       <div className="container-wide grid items-center gap-10 pt-10 md:grid-cols-2 md:gap-16 md:pt-16">
         <div className="relative aspect-[4/5] overflow-hidden bg-parchment">
-          <Image src="/images/categories/home-living.jpg" alt="A calm room with linen curtains, potted plants and books on the windowsill" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+          <Image src={photo} alt={photo === '/images/categories/home-living.jpg' ? 'A calm room with linen curtains, potted plants and books on the windowsill' : ''} unoptimized={photo.startsWith('/api/media/')} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
         </div>
         <div className="max-w-lg">
           <p className="text-eyebrow text-stone">Coming soon</p>

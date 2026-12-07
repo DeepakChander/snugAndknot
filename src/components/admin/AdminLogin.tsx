@@ -8,7 +8,7 @@ import Wordmark from '@/components/chrome/Wordmark'
 import { api, ApiError } from '@/lib/api'
 import type { PublicUser } from '@/types/commerce'
 
-export default function AdminLogin({ problems, denied }: { problems: string[]; denied: boolean }) {
+export default function AdminLogin({ problems, denied, image }: { problems: string[]; denied: boolean; image: string }) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +38,7 @@ export default function AdminLogin({ problems, denied }: { problems: string[]; d
   return (
     <div className="grid min-h-[100svh] bg-noir text-bone lg:grid-cols-2">
       <div className="relative hidden lg:block">
-        <Image src="/images/about/knitting-floor.jpg" alt="" fill preload sizes="50vw" className="object-cover opacity-70" />
+        <Image src={image} alt="" fill preload sizes="50vw" className="object-cover opacity-70" unoptimized={image.startsWith('/api/media/')} />
         <div className="absolute inset-0 bg-gradient-to-t from-noir via-transparent to-noir/30" />
         <p className="absolute bottom-10 left-10 max-w-sm font-display text-4xl leading-tight">Run the shop: pieces, orders, reviews and every setting in one place.</p>
       </div>

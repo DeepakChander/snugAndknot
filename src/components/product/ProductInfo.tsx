@@ -19,12 +19,12 @@ import { PackageIcon, ReturnIcon, RulerIcon, ShieldIcon, TruckIcon } from '@/com
 import SizeGuideTable from './SizeGuideTable'
 import { api, ApiError } from '@/lib/api'
 import { cn, discountPercent } from '@/lib/format'
-import type { Product, RatingSummary } from '@/types/commerce'
+import type { ColorSibling, Product, RatingSummary } from '@/types/commerce'
 import { returnWindowLabel, returnWindowSpan } from '@/lib/policy'
 
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size']
 
-export default function ProductInfo({ product, summary }: { product: Product; summary: RatingSummary }) {
+export default function ProductInfo({ product, summary, siblings = [] }: { product: Product; summary: RatingSummary; siblings?: ColorSibling[] }) {
   const money = useMoney()
   const { currency: cur } = useCurrency()
   const productPriceOf = useProductPrice()
@@ -128,26 +128,44 @@ export default function ProductInfo({ product, summary }: { product: Product; su
 
       <p className="mt-6 max-w-prose text-[0.95rem] leading-relaxed text-stone">{product.description.split('. ').slice(0, 2).join('. ')}.</p>
 
-      {/* Colour */}
-      {colors.length ? (
+      {/* Colour: this piece's colours (one per variant colour, or its own colour), then the same style
+          in other colours (pieces in its colour group), each a link to that piece. */}
+      {colors.length || siblings.length || product.colors[0] ? (
         <fieldset className="mt-8">
           <legend className="text-eyebrow text-stone">
-            Colour — <span className="text-ink">{color}</span>
+            Colour — <span className="text-ink capitalize">{color ?? product.colors[0]?.name}</span>
           </legend>
-          <div className="mt-3 flex gap-2">
-            {colors.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={c === color}
-                aria-label={c}
-                onClick={() => {
-                  setColor(c)
-                  setVariantId(null)
-                }}
-                className={cn('h-9 w-9 ring-1 ring-ink/15 ring-offset-2 ring-offset-ivory transition-all', c === color && 'ring-2 ring-ink')}
-                style={{ background: swatch(c) }}
-              />
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {colors.length ? (
+              colors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={c === color}
+                  aria-label={c}
+                  title={c}
+                  onClick={() => {
+                    setColor(c)
+                    setVariantId(null)
+                  }}
+                  className={cn('h-9 w-9 rounded-full ring-1 ring-ink/15 ring-offset-2 ring-offset-ivory transition-all', c === color && 'ring-2 ring-ink')}
+                  style={{ background: swatch(c) }}
+                />
+              ))
+            ) : product.colors[0] ? (
+              <span aria-current="true" title={product.colors[0].name} className="h-9 w-9 rounded-full ring-2 ring-ink ring-offset-2 ring-offset-ivory" style={{ background: product.colors[0].hex }} />
+            ) : null}
+            {siblings.map((sib) => (
+              <Link
+                key={sib.handle}
+                href={`/product/${sib.handle}`}
+                aria-label={`${sib.color.name}${sib.available ? '' : ' (sold out)'}: ${sib.title}`}
+                title={sib.color.name}
+                className={cn('relative h-9 w-9 rounded-full ring-1 ring-ink/15 ring-offset-2 ring-offset-ivory transition-all hover:ring-ink/50', !sib.available && 'opacity-50')}
+                style={{ background: sib.color.hex }}
+              >
+                {!sib.available ? <span aria-hidden className="absolute left-1/2 top-1/2 h-px w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-ink/60" /> : null}
+              </Link>
             ))}
           </div>
         </fieldset>

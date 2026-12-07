@@ -2,6 +2,8 @@ import 'server-only'
 import { z } from 'zod'
 import { MAX_WALL_PRODUCTS, MAX_WALL_VIDEOS, WALL_DEPARTMENTS, detectVideo } from '@/lib/video'
 import { SHOWCASE_MAX } from '@/lib/showcase'
+import { MAX_REELS } from '@/lib/reels'
+import { SITE_IMAGE_KEYS } from '@/lib/site-images'
 
 /**
  * Removes characters that are invisible but dangerous in stored text: control characters
@@ -252,6 +254,9 @@ export const productSchema = z
         care: trimmed(500).optional(),
         sustainability: trimmed(500).optional(),
         features: z.array(trimmed(200)).max(20).optional(),
+        colorGroup: trimmed(60)
+          .transform((v) => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''))
+          .optional(),
       })
       .default({}),
     vendor: trimmed(80).default('Snug&Knot'),
@@ -614,7 +619,6 @@ export const settingsSchemas = {
         // defaults). The old `categories` and `spotlight` (In focus) switches went with their sections;
         // a save that still sends one passes, and the key is dropped.
         workshop: z.boolean().optional(),
-        heroPhotos: z.boolean().optional(),
         shopCategories: z.boolean().optional(),
         gallery: z.boolean().optional(),
         story: z.boolean().optional(),
@@ -662,9 +666,19 @@ export const settingsSchemas = {
           body: z.string().trim().min(10, 'Write at least a sentence').max(600),
           daysAgo: z.number().int().min(0).max(365),
           productHandle: z.string().trim().max(120),
+          // Ticked by the admin once this is a real customer's words: only those show on the live site.
+          real: z.boolean().optional(),
         })
       )
       .max(SHOWCASE_MAX, `Up to ${SHOWCASE_MAX} sample reviews`)
       .optional(),
+  }),
+  // One photograph per slot; '' keeps the built-in one.
+  images: z.object(Object.fromEntries(SITE_IMAGE_KEYS.map((k) => [k, imageUrl.default('')]))),
+  reels: z.object({
+    enabled: z.boolean(),
+    links: z
+      .array(z.string().trim().min(1, 'Paste a link').max(500).refine((v) => detectVideo(v) !== null, VIDEO_URL_HELP))
+      .max(MAX_REELS, `Up to ${MAX_REELS} reels`),
   }),
 } as const

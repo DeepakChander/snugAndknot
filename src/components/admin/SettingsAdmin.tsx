@@ -11,6 +11,9 @@ import { converter, type Rounding } from '@/lib/currency-convert'
 import type { CurrencySettings, HeroSlide, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
 import { SHOWCASE_MAX } from '@/lib/showcase'
 import { heroCopy } from '@/lib/hero-copy'
+import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
+import { MAX_REELS } from '@/lib/reels'
+import { detectVideo } from '@/lib/video'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -18,6 +21,7 @@ const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'announcement', label: 'Announcement bar', blurb: 'The rotating line of text above the navigation on every page.' },
   { key: 'reviews', label: 'Reviews', blurb: 'Decide whether new customer reviews need your approval before they appear.' },
   { key: 'homepage', label: 'Home page', blurb: 'The hero panels and words, which sections show, and the shop\'s short statement.' },
+  { key: 'images', label: 'Site images', blurb: 'Every photograph on the site pages, by page. Upload or pick one to replace it; remove it to go back to the original.' },
   { key: 'seo', label: 'Search & sharing', blurb: 'How the site appears in Google results and when a link is shared.' },
 ]
 
@@ -683,7 +687,6 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['heroPhotos', 'Hero photographs', 'Two photographs (a woman, a man) after the campaign photograph, fading under the same headline and buttons.'],
                 ['shopCategories', 'Shop by category', 'Four large photograph cards right after the hero: Men, Women, Kids (the open ones, with their hero panel photographs) and Home & Living. While it is off, the department photographs sit as tiles under the hero.'],
                 ['workshop', 'About Snug & Knot', 'A short introduction to the shop after New in, with a photograph, linking to the About page.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
@@ -692,7 +695,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
                 ['reviews', 'Customer reviews', 'The latest approved reviews; hidden anyway until there are some.'],
                 ['comingSoon', 'Coming soon', 'Open departments with no pieces yet, with their hero photographs and an email sign-up.'],
                 ['help', 'Before you buy', 'Links to the size guide, care instructions and contact page.'],
-                ['gallery', 'In the details', 'A grid of knitwear photographs before the end of the page, with a link to shop.'],
+                ['gallery', 'Lookbook', 'A grid of photographs before the end of the page, with a link to shop (photographs under Site images).'],
               ] as const
             ).map(([key, label, description]) => (
               <Toggle key={key} checked={d.sections?.[key] ?? true} onChange={(v) => set({ sections: { ...d.sections, [key]: v } })} label={label} description={description} />
@@ -718,8 +721,9 @@ function newShowcaseToken() {
 }
 
 /**
- * Sample reviews (each tagged Sample) for the home page while the shop has no real reviews: on the
- * live site when switched on, and through a private showcase link. Saves on every change.
+ * The home page reviews while the shop has no approved ones: the ones marked as a real customer's
+ * words show on the live site when switched on; all of them show through a private preview link.
+ * Saves on every change.
  */
 function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']; products: { handle: string; title: string }[] }) {
   const { run, busy } = useMutate()
@@ -735,22 +739,22 @@ function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']
   return (
     <Card className="mt-6">
       <Section
-        title="Sample reviews and client showcase"
-        description="Sample reviews fill the home page's reviews section while the shop has no real reviews, each card marked Sample. They never count towards a rating. To show real reviews, add or approve them under Reviews: the first approved one replaces all the samples."
+        title="Customer reviews on the home page"
+        description="While the shop has no approved reviews, the home page's reviews section shows the reviews below that you have marked as a real customer's words. Write in what customers told you (WhatsApp, Instagram, in person), tick “A real customer's review” and save. Unticked ones are placeholders: they never show on the live site. The first review approved under Reviews replaces them all."
       >
         <Toggle
           checked={d.onSite}
           disabled={busy}
-          onChange={(v) => save({ ...d, onSite: v }, v ? 'Sample reviews show on the live site' : 'Sample reviews are hidden from the live site')}
-          label="Show the sample reviews on the live site"
-          description={d.onSite ? 'Shoppers see them on the home page, each marked Sample, until the first real review is approved.' : 'Off: only the private showcase link below shows them.'}
+          onChange={(v) => save({ ...d, onSite: v }, v ? 'Reviews marked real show on the live site' : 'These reviews are hidden from the live site')}
+          label="Show the reviews marked real on the live site"
+          description={d.onSite ? `${d.reviews.filter((r) => r.real).length} of ${d.reviews.length} are marked real and show on the home page, until the first review is approved under Reviews.` : 'Off: only the private preview link below shows them.'}
         />
         <Toggle
           checked={d.enabled}
           disabled={busy || !d.token}
           onChange={(v) => save({ ...d, enabled: v }, v ? 'Showcase link is on' : 'Showcase link is off')}
-          label="Private showcase link works"
-          description={d.token ? (d.enabled ? 'Anyone with the link sees the sample reviews.' : 'Off: the link shows the normal home page.') : 'Make a link first.'}
+          label="Private preview link works"
+          description={d.token ? (d.enabled ? 'Anyone with the link sees all of these reviews, placeholders too.' : 'Off: the link shows the normal home page.') : 'Make a link first.'}
         />
         {link ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -776,14 +780,14 @@ function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']
           </Btn>
         </div>
       </Section>
-      <SampleReviewsEditor initial={d.reviews} products={products} onSave={(reviews) => save({ ...d, reviews }, 'Sample reviews saved')} busy={busy} />
+      <SampleReviewsEditor initial={d.reviews} products={products} onSave={(reviews) => save({ ...d, reviews }, 'Reviews saved')} busy={busy} />
     </Card>
   )
 }
 
 /**
- * The sample reviews: rewrite, add or remove them (up to SHOWCASE_MAX). Each is tagged Sample
- * wherever it shows, and none counts as a real review.
+ * The home page reviews: rewrite, add or remove them (up to SHOWCASE_MAX), and mark the ones that are
+ * a real customer's words. Only those show on the live site; none counts towards a rating.
  */
 function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: ShowcaseReview[]; products: { handle: string; title: string }[]; onSave: (r: ShowcaseReview[]) => void; busy: boolean }) {
   const [rows, setRows] = useState(initial)
@@ -793,8 +797,8 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
   const invalid = rows.some((r) => !r.author.trim() || r.body.trim().length < 10)
   return (
     <Section
-      title={`Sample reviews (${rows.length} of ${SHOWCASE_MAX})`}
-      description="What the reviews section shows while there are no real reviews, newest first, each card marked Sample: on the live site when the switch above is on, and through the showcase link. They never count towards a rating. Real reviews are under Reviews."
+      title={`Reviews (${rows.length} of ${SHOWCASE_MAX})`}
+      description="Newest first. Replace a placeholder with what a customer really said, tick “A real customer's review”, then save. They never count towards a rating. Reviews written on the site are under Reviews."
     >
       <div className="space-y-4">
         {rows.map((r, i) => (
@@ -822,7 +826,8 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
             </div>
             <Input label="Title (optional)" value={r.title} maxLength={120} onChange={(e) => set(i, { title: e.target.value })} />
             <Textarea label="Review" rows={2} value={r.body} maxLength={600} onChange={(e) => set(i, { body: e.target.value })} />
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Toggle checked={!!r.real} onChange={(v) => set(i, { real: v })} label="A real customer's review" description={r.real ? 'Shows on the live site.' : 'Placeholder: hidden from the live site.'} />
               <Btn size="sm" variant="ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                 Remove
               </Btn>
@@ -831,10 +836,10 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
         ))}
         <div className="flex flex-wrap items-center gap-2">
           <Btn size="sm" variant="outline" onClick={add} disabled={rows.length >= SHOWCASE_MAX}>
-            Add a sample review
+            Add a review
           </Btn>
           <Btn size="sm" loading={busy} disabled={!dirty || invalid} onClick={() => onSave(rows)}>
-            Save sample reviews
+            Save reviews
           </Btn>
           {dirty ? (
             <Btn size="sm" variant="ghost" onClick={() => setRows(initial)}>
@@ -845,6 +850,114 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
         </div>
       </div>
     </Section>
+  )
+}
+
+/**
+ * The home page's Instagram reels: links, in order, two to a row. Instagram reels play when tapped;
+ * a video file or a YouTube link plays on its own.
+ */
+function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
+  const s = useSection('reels', initial)
+  const d = s.draft
+  const setLink = (i: number, v: string) => s.setDraft({ ...d, links: d.links.map((l, j) => (j === i ? v : l)) })
+  const move = (i: number, by: number) => {
+    const links = [...d.links]
+    const [x] = links.splice(i, 1)
+    links.splice(i + by, 0, x)
+    s.setDraft({ ...d, links })
+  }
+  return (
+    <>
+      <Card className="mt-6">
+        <Section
+          title="Instagram reels"
+          description="Reels shown two to a row on the home page, with no words around them. Paste the link of an Instagram reel (it plays when tapped), a YouTube video, or an .mp4 file (these play on their own, muted). Instagram does not let its reels start on their own, and a reel with licensed music only opens on Instagram: for those, use the video file."
+        >
+          <Toggle checked={d.enabled} onChange={(v) => s.setDraft({ ...d, enabled: v })} label="Show the reels on the home page" />
+          <div className="space-y-3">
+            {d.links.map((l, i) => {
+              const kind = l.trim() ? detectVideo(l)?.kind : undefined
+              return (
+                <div key={i} className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label={`Reel ${i + 1}`}
+                      value={l}
+                      error={s.err[`links.${i}`] ?? (l.trim() && !kind ? 'Not a video link we can play' : undefined)}
+                      hint={kind === 'instagram' ? 'Instagram: plays when tapped.' : kind === 'youtube' ? 'YouTube: plays on its own, muted.' : kind === 'file' ? 'Video file: plays on its own, muted.' : undefined}
+                      onChange={(e) => setLink(i, e.target.value)}
+                      placeholder="https://www.instagram.com/reel/…"
+                    />
+                  </div>
+                  <Btn size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move reel ${i + 1} up`}>
+                    ↑
+                  </Btn>
+                  <Btn size="sm" variant="ghost" disabled={i === d.links.length - 1} onClick={() => move(i, 1)} aria-label={`Move reel ${i + 1} down`}>
+                    ↓
+                  </Btn>
+                  <Btn size="sm" variant="ghost" className="text-error" onClick={() => s.setDraft({ ...d, links: d.links.filter((_, j) => j !== i) })}>
+                    Remove
+                  </Btn>
+                </div>
+              )
+            })}
+            <Btn size="sm" variant="outline" disabled={d.links.length >= MAX_REELS} onClick={() => s.setDraft({ ...d, links: [...d.links, ''] })}>
+              Add a reel
+            </Btn>
+          </div>
+        </Section>
+      </Card>
+      <SaveBar dirty={s.dirty} busy={s.busy} onSave={s.save} onReset={s.reset} />
+    </>
+  )
+}
+
+/** Every site photograph, grouped by page. Empty: the built-in one (shown, with "Original"). */
+function SiteImagesForm({ initial }: { initial: SiteSettings['images'] }) {
+  const s = useSection('images', initial)
+  const d = s.draft
+  const pages = [...new Set(SITE_IMAGES.map((x) => x.page))]
+  return (
+    <>
+      <Card>
+        <Section
+          title="Department photographs and hero banner"
+          description="The Men, Women and Kids photographs and the hero banner are set with the hero."
+        >
+          <Link href="/admin/settings?tab=homepage" className="text-sm underline">
+            Open Home page → Hero
+          </Link>
+        </Section>
+        {pages.map((page) => (
+          <Section key={page} title={page} description={page === 'Home page' ? 'Photographs further down the home page.' : undefined}>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {SITE_IMAGES.filter((x) => x.page === page).map((x) => {
+                const key = x.key as SiteImageKey
+                const own = d[key]?.trim()
+                return (
+                  <div key={key} className="space-y-2">
+                    <ImageField label={x.label} aspect={x.aspect} value={own || x.src} onChange={(v) => s.setDraft({ ...d, [key]: v === x.src ? '' : v })} />
+                    <p className="text-xs text-stone">{x.hint}</p>
+                    <p className="text-xs">
+                      {own ? (
+                        <button type="button" className="underline" onClick={() => s.setDraft({ ...d, [key]: '' })}>
+                          Go back to the original
+                        </button>
+                      ) : (
+                        <span className="text-stone">Original photograph</span>
+                      )}
+                    </p>
+                    {s.err[key] ? <p className="text-xs text-error">{s.err[key]}</p> : null}
+                  </div>
+                )
+              })}
+            </div>
+          </Section>
+        ))}
+      </Card>
+      <SaveBar dirty={s.dirty} busy={s.busy} onSave={s.save} onReset={s.reset} />
+    </>
   )
 }
 
@@ -906,9 +1019,11 @@ export function SettingsAdmin({ settings, tab, payments, collections = [], produ
         {current.key === 'homepage' ? (
           <>
             <HomepageForm initial={settings.homepage} collections={collections} />
+            <ReelsForm initial={settings.reels} />
             <ShowcaseForm initial={settings.showcase} products={products} />
           </>
         ) : null}
+        {current.key === 'images' ? <SiteImagesForm initial={settings.images} /> : null}
         {current.key === 'seo' ? <SeoForm initial={settings.seo} /> : null}
       </div>
     </>

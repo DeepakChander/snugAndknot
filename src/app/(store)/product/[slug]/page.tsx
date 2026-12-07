@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import FabricGallery from '@/components/product/FabricGallery'
 import ProductInfo from '@/components/product/ProductInfo'
+import type { ColorSibling } from '@/types/commerce'
 import Reviews from '@/components/product/Reviews'
 import { RecentlyViewed, Related, StickyBuyBar } from '@/components/product/ProductExtras'
 import { getProduct, getProducts, getRelated, getReviews, getStoreSettings } from '@/server/catalog'
@@ -34,7 +35,12 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params
   const product = await getProduct(slug)
   if (!product) notFound()
-  const [{ reviews, summary }, related, settings] = await Promise.all([getReviews(product.id), getRelated(product.handle, 4), getStoreSettings()])
+  const group = product.details.colorGroup
+  const [{ reviews, summary }, related, settings, all] = await Promise.all([getReviews(product.id), getRelated(product.handle, 4), getStoreSettings(), group ? getProducts({}) : Promise.resolve([])])
+  // Other colours of the same style: live pieces in the same colour group that have a colour.
+  const siblings: ColorSibling[] = all
+    .filter((p) => p.id !== product.id && p.details.colorGroup === group && p.colors[0])
+    .map((p) => ({ handle: p.handle, title: p.title, color: p.colors[0], available: p.variants.length === 0 || p.variants.some((v) => v.available) }))
 
   const structured = [
     productLd(product, summary, reviews, settings),
@@ -54,7 +60,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="container-wide grid gap-8 pt-4 md:pt-8 lg:grid-cols-[1.65fr_1fr] lg:gap-12 xl:gap-16">
           <FabricGallery images={product.images} title={product.title} />
           <div id="buy-panel" className="self-start lg:sticky lg:top-[calc(var(--nav-offset)+1.5rem)]">
-            <ProductInfo product={product} summary={summary} />
+            <ProductInfo product={product} summary={summary} siblings={siblings} />
           </div>
         </div>
       </section>

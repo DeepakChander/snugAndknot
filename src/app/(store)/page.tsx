@@ -19,6 +19,8 @@ import JsonLd from '@/components/seo/JsonLd'
 import { sampleReviews } from '@/server/showcase'
 import { organizationLd, websiteLd } from '@/lib/seo'
 import { buildWall } from '@/lib/video'
+import { heroCopy } from '@/lib/hero-copy'
+import { DEPARTMENT_IMAGES, siteImage, siteImagesOf } from '@/lib/site-images'
 import type { HomeSections, Product } from '@/types/commerce'
 import { DEPARTMENT_TITLES, HOME_LIVING, openDepartments, type Department } from '@/lib/categories'
 
@@ -40,11 +42,12 @@ function railOf(list: Product[]): Product[] {
 }
 
 /**
- * The home page, top to bottom: hero (a slideshow: the campaign photograph and the hero photographs
- * under one headline, any more banners, then a slow line of words), Shop by category (Men, Women,
+ * The home page, top to bottom: hero (the banner photograph under the headline, any more banners from
+ * the admin, then a slow line of words), Shop by category (Men, Women,
  * Kids, Home & Living), the promises line, New in, About Snug & Knot (a short introduction linking to About),
- * the campaign band, the shop's statement, Collections, Seen on Instagram (two customers' reels, set
- * in its component and not switchable in the admin), the video wall, customer reviews, Coming soon, Before you buy and In the details (a grid of photographs). The rows of pieces and the quiet sections take turns, so
+ * the campaign band, the shop's statement, Collections, the Instagram reels (links from Admin →
+ * Settings → Home page → Instagram reels), the video wall, customer reviews, Coming soon, Before you
+ * buy and the lookbook (a grid of photographs). Every photograph can be changed in the admin. The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
  * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
  * on its own while it has nothing real to show: no piece out of stock in focus, no collection or
@@ -60,6 +63,9 @@ export default async function HomePage() {
   // A setting saved before the switches existed has none: every section shows.
   const on = (k: keyof HomeSections) => settings.homepage.sections?.[k] ?? true
   const open = openDepartments(settings.store)
+  // The hero's words and photographs, with earlier built-in ones brought up to date (see heroCopy).
+  const home = heroCopy(settings.homepage)
+  const images = siteImagesOf(settings.images)
 
   const forDept = (d: Department) => products.filter((p) => p.gender === d || (d !== 'kids' && p.gender === 'unisex'))
   const firstImage = (list: Product[]) => list.find((p) => p.images[0])?.images[0].src ?? ''
@@ -68,7 +74,7 @@ export default async function HomePage() {
   // department shows one of that department's pieces; a panel with no photograph at all is left out
   // (so Kids appears once it has one).
   const department = (href: string) => /^\/shop\/(men|women|kids)\/?$/.exec(href)?.[1] as Department | undefined
-  const adminPanels = (settings.homepage.heroPanels ?? []).filter((p) => p.label.trim() && p.href)
+  const adminPanels = (home.heroPanels ?? []).filter((p) => p.label.trim() && p.href)
   const heroPanels: HeroPanelView[] = adminPanels
     // A panel for a closed department goes with it.
     .filter((p) => !department(p.href) || open.includes(department(p.href)!))
@@ -77,7 +83,7 @@ export default async function HomePage() {
       return { label: p.label, href: p.href, image: p.image || (d ? firstImage(forDept(d)) : '') }
     })
     // Over a campaign photograph the panels are only links, so they need no photograph of their own.
-    .filter((p) => p.image || settings.homepage.heroImage)
+    .filter((p) => p.image || home.heroImage)
 
   // Open departments with no pieces at all are said once, in "Coming soon", with their hero photograph.
   const soon: SoonDepartment[] = on('comingSoon')
@@ -88,15 +94,14 @@ export default async function HomePage() {
 
   // Shop by category: the open departments in menu order (Men, Women, Kids), each with its hero panel
   // photograph from the admin (the default department photograph while it has none), then Home & Living.
-  const DEPT_PHOTO: Record<Department, string> = { men: '/images/hero/men.webp', women: '/images/hero/women.webp', kids: '/images/hero/kids.webp' }
   const categoryCards: CategoryCard[] = [
     ...open.map((d) => ({
       title: DEPARTMENT_TITLES[d],
       href: `/shop/${d}`,
-      image: adminPanels.find((p) => department(p.href) === d)?.image || DEPT_PHOTO[d],
+      image: adminPanels.find((p) => department(p.href) === d)?.image || DEPARTMENT_IMAGES[d],
       cta: `Explore ${DEPARTMENT_TITLES[d]}`,
     })),
-    { title: HOME_LIVING.title, href: HOME_LIVING.href, image: '/images/categories/home-living.jpg', cta: 'Explore Home' },
+    { title: HOME_LIVING.title, href: HOME_LIVING.href, image: siteImage(settings.images, 'homeLiving'), cta: 'Explore Home' },
   ]
 
   const byNewest = [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -117,8 +122,8 @@ export default async function HomePage() {
   const featured = feature?.enabled ? collections.find((c) => c.handle === feature.collectionHandle && (feature.image || c.image)) : undefined
   const featuredPieces = featured ? featured.productIds.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p) : []
 
-  // Sample reviews for the live site: only while there are no real ones and the admin keeps them on.
-  const samples = !latest.reviews.length && settings.showcase.onSite ? sampleReviews(settings.showcase, products) : { reviews: [], average: 0, count: 0 }
+  // While there are no approved reviews: the admin's reviews marked as real customers' words.
+  const entered = !latest.reviews.length && settings.showcase.onSite ? sampleReviews(settings.showcase, products, { onlyReal: true }) : { reviews: [], average: 0, count: 0 }
 
   // Video wall: nothing renders until the admin switches it on with at least one playable clip.
   const wall = settings.videos.enabled ? buildWall(settings.videos.items, products) : []
@@ -126,30 +131,30 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={[organizationLd(settings), websiteLd(settings)]} />
-      <HomeHero home={settings.homepage} storeName={settings.store.name} panels={heroPanels} photos={on('heroPhotos')} tiles={!on('shopCategories')} />
+      <HomeHero home={home} storeName={settings.store.name} panels={heroPanels} tiles={!on('shopCategories')} />
       {on('shopCategories') ? <ShopByCategory cards={categoryCards} /> : null}
       {on('promises') ? <Promises /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
-      {on('workshop') ? <CraftBand /> : null}
+      {on('workshop') ? <CraftBand image={images.homeAbout} /> : null}
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
       {on('collections') ? <Collections collections={collections} products={products} /> : null}
-      <InstagramReels />
+      {settings.reels.enabled ? <InstagramReels links={settings.reels.links} /> : null}
       {wall.length ? <VideoWall heading={settings.videos.heading} intro={settings.videos.intro} ctaLabel={settings.videos.ctaLabel} ctaHref={settings.videos.ctaHref} items={wall} tabs departments={open} /> : null}
-      {/* With no real reviews yet: the admin's sample reviews, each tagged Sample, when they are switched
-          on for the live site; otherwise only the private client showcase link shows them. */}
+      {/* With no approved reviews yet: the admin's reviews marked real; otherwise only the private
+          preview link shows the admin's reviews. */}
       {on('reviews') ? (
         latest.reviews.length ? (
           <ClientReviews reviews={latest.reviews} average={latest.average} count={latest.count} />
-        ) : samples.count ? (
-          <ClientReviews reviews={samples.reviews} average={samples.average} count={samples.count} sample />
+        ) : entered.count ? (
+          <ClientReviews reviews={entered.reviews} average={entered.average} count={entered.count} />
         ) : (
           <ShowcaseReviews />
         )
       ) : null}
       <ComingSoon departments={soon} />
       {on('help') ? <HelpStrip /> : null}
-      {on('gallery') ? <PhotoGallery /> : null}
+      {on('gallery') ? <PhotoGallery photos={[images.gallery1, images.gallery2, images.gallery3, images.gallery4, images.gallery5]} /> : null}
     </>
   )
 }

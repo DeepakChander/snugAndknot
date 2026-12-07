@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import PageHero from './PageHero'
+import { siteImage } from '@/lib/site-images'
 import PolicyLayout, { PolicyCallout, PolicyFact, PolicyPart, PolicySection, type PolicyNavItem } from './PolicyLayout'
 import Reveal from '@/components/motion/Reveal'
 import { ButtonLink } from '@/components/kit/Button'
@@ -181,9 +182,10 @@ const FIBRES = [
 ]
 
 export function CareView() {
+  const { images } = useSettings()
   return (
     <>
-      <PageHero eyebrow="Care guide" title="Caring for your *clothes*" intro="A few simple habits keep every piece looking good for longer. Always check the care label first: it has the final word." image="/images/products/women/ivory-cable-cardigan-3.jpg" />
+      <PageHero eyebrow="Care guide" title="Caring for your *clothes*" intro="A few simple habits keep every piece looking good for longer. Always check the care label first: it has the final word." image={siteImage(images, 'care')} />
       <section className="bg-ivory pb-24 text-ink" aria-label="By type">
         <div className="container-wide space-y-6">
           {FIBRES.map((f, i) => (
@@ -233,6 +235,8 @@ export function CareView() {
 }
 
 export function SizeGuideView() {
+  const { images } = useSettings()
+  const photo = siteImage(images, 'sizeGuide')
   return (
     <>
       <PageHero eyebrow="Fit" title="Size *guide*" intro="Body measurements for every size we make. Each product page adds fit notes and what other customers found." />
@@ -240,7 +244,7 @@ export function SizeGuideView() {
         <div className="container-wide grid gap-12 lg:grid-cols-[1.4fr_1fr]">
           <SizeGuideTable />
           <div className="relative hidden aspect-[3/4] overflow-hidden lg:block">
-            <Image src="/images/products/women/ivory-cable-cardigan-2.jpg" alt="" fill sizes="35vw" className="object-cover" />
+            <Image src={photo} alt="" fill sizes="35vw" className="object-cover" unoptimized={photo.startsWith('/api/media/')} />
           </div>
         </div>
       </section>

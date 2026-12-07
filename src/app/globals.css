@@ -492,16 +492,3 @@ body {
     animation: sk-slow-zoom 9s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
-
-/* Home page "Seen on Instagram" badge: its ring of words turns slowly (still for reduced motion). */
-@keyframes sk-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sk-spin {
-    animation: sk-spin 18s linear infinite;
-    transform-origin: 50% 50%;
-  }
-}

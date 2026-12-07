@@ -1,5 +1,6 @@
 'use client'
 
+import type { SiteImages } from '@/lib/site-images'
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { formatMoney } from '@/lib/format'
 import { DEFAULT_SETTINGS } from '@/lib/settings-defaults'
@@ -10,6 +11,8 @@ import type { Category, Collection, CurrencyPrice, PriceBook, Product, SiteSetti
 export type PublicSettings = Pick<SiteSettings, 'store' | 'commerce' | 'announcement' | 'homepage' | 'reviews'> & {
   /** Whether "email me a code" sign-in can be offered (mail is set up, or a development server). */
   signInCodes?: boolean
+  /** The admin's site photographs (Admin → Settings → Site images); read with siteImage(). */
+  images?: Partial<SiteImages>
 }
 
 export interface NavData {
