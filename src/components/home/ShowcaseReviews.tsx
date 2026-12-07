@@ -7,7 +7,7 @@ const KEY = 'sk-showcase'
 
 /**
  * The home page reviews section in the private client showcase: opened with the secret link
- * (/?showcase=…), it shows the sample reviews, each tagged Sample. The link is remembered in this
+ * (/?showcase=…), it shows all the admin's reviews, the placeholders too. The link is remembered in this
  * browser so the client can move around the site and come back; for everyone else nothing renders.
  * Only used while the shop has no real reviews.
  */
@@ -47,5 +47,5 @@ export default function ShowcaseReviews() {
     }
   }, [])
 
-  return data ? <ClientReviews reviews={data.reviews} average={data.average} count={data.count} sample /> : null
+  return data ? <ClientReviews reviews={data.reviews} average={data.average} count={data.count} /> : null
 }

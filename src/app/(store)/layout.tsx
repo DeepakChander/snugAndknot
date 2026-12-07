@@ -40,6 +40,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     homepage: settings.homepage,
     reviews: settings.reviews,
     signInCodes: codesAvailable(),
+    images: settings.images,
   }
 
   const department = (g: 'men' | 'women' | 'kids') => {

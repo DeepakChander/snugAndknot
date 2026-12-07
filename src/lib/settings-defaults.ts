@@ -1,5 +1,6 @@
 import type { SiteSettings } from '@/types/commerce'
 import { SAMPLE_REVIEWS } from '@/lib/showcase'
+import { EMPTY_SITE_IMAGES } from '@/lib/site-images'
 
 /**
  * Defaults for every admin-editable setting. Stored values are deep-merged over
@@ -54,19 +55,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     moderation: 'manual',
   },
   homepage: {
-    sections: { workshop: true, shopCategories: true, heroPhotos: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
-    heroImage: '/images/hero/hero-girl-boy.jpg',
+    sections: { workshop: true, shopCategories: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
+    heroImage: '/images/site/hero-rail.jpg',
     heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
     heroPanels: [
-      { label: 'Women', href: '/shop/women', image: '/images/hero/women.webp' },
-      { label: 'Men', href: '/shop/men', image: '/images/hero/men.webp' },
-      { label: 'Kids', href: '/shop/kids', image: '/images/hero/kids.webp' },
+      { label: 'Women', href: '/shop/women', image: '/images/site/women.jpg' },
+      { label: 'Men', href: '/shop/men', image: '/images/site/men.jpg' },
+      { label: 'Kids', href: '/shop/kids', image: '/images/site/kids.jpg' },
     ],
     // The same words as HERO_COPY in lib/hero-copy.ts.
-    heroEyebrow: '',
-    heroTitle: 'Designed for the *Way You Live.*',
-    heroSubtitle: 'Discover thoughtfully crafted fashion and lifestyle essentials for every generation.',
+    heroEyebrow: 'Snug & Knot · The new edit',
+    heroTitle: 'Soft by nature. *Sharp by design.*',
+    heroSubtitle: 'Knitwear and everyday pieces for men, women and kids, cut clean and made to be worn on repeat.',
     primaryCtaLabel: 'Explore collection',
     primaryCtaHref: '/collections',
     secondaryCtaLabel: 'Our story',
@@ -84,6 +85,16 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   // The client showcase: no secret link until the admin makes one. The samples show on the live
   // home page (each tagged Sample) until the first real review is approved.
   showcase: { enabled: false, token: '', onSite: true, reviews: SAMPLE_REVIEWS },
+  // Every site photograph on its built-in one until the admin picks another (Admin → Settings → Site images).
+  images: EMPTY_SITE_IMAGES,
+  // The home page's Instagram reels: the shop's two reels to start with (Admin → Settings → Home page → Instagram reels).
+  reels: {
+    enabled: true,
+    eyebrow: 'Seen on Instagram',
+    title: 'Worn in *real life.*',
+    text: 'Real people, real rooms, the same knits you see here. Tag @snugandknot to be featured.',
+    links: ['https://www.instagram.com/reel/DgkLrxTAbpr/', 'https://www.instagram.com/reel/DgNkG8EIAnT/'],
+  },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.
   videos: {
     enabled: false,

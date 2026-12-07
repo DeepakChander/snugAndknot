@@ -5,6 +5,7 @@ import * as collections from './repo/collections'
 import * as reviews from './repo/reviews'
 import { getSettings } from './repo/settings'
 import { onlinePaymentsAvailable } from './razorpay'
+import { DEFAULT_SETTINGS, mergeSettings } from '@/lib/settings-defaults'
 import type { Gender, SortOption } from '@/types/commerce'
 
 /**
@@ -27,11 +28,13 @@ const cachedSettings = unstable_cache(() => getSettings(), ['settings'], {
 })
 
 /**
- * Settings as the storefront sees them. Online payment counts as on only while the owner's switch is
+ * Settings as the storefront sees them, every section present. Online payment counts as on only while the owner's switch is
  * on and the Razorpay keys are set; that check reads the environment on every call, outside the cache.
  */
 export async function getStoreSettings() {
-  const settings = await cachedSettings()
+  // Merged over the defaults again: a copy cached by an earlier version of the code may lack a newer
+  // section (the cache outlives a deploy until it is revalidated).
+  const settings = mergeSettings(DEFAULT_SETTINGS, await cachedSettings())
   return { ...settings, commerce: { ...settings.commerce, onlinePaymentsEnabled: onlinePaymentsAvailable(settings.commerce) } }
 }
 

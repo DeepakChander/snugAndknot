@@ -31,6 +31,7 @@ interface Draft {
   prices: Record<string, { price: string; compareAtPrice: string }>
   images: ProductImage[]
   colors: ColorSwatch[]
+  colorGroup: string
   fabric: string
   fit: string
   care: string
@@ -70,6 +71,7 @@ function toDraft(p: Product | null): Draft {
     prices: Object.fromEntries(Object.entries(p?.prices ?? {}).map(([c, x]) => [c, { price: String(x.price), compareAtPrice: x.compareAtPrice ? String(x.compareAtPrice) : '' }])),
     images: p?.images ?? [],
     colors: p?.colors ?? [],
+    colorGroup: p?.details.colorGroup ?? '',
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -144,6 +146,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
         fit: d.fit || undefined,
         care: d.care || undefined,
         sustainability: d.sustainability || undefined,
+        colorGroup: d.colorGroup.trim() || undefined,
         features: d.features
           .split('\n')
           .map((s) => s.trim())
@@ -403,6 +406,16 @@ export default function ProductEditor({ product, categories }: { product: Produc
                 Add colour
               </Btn>
               {Object.keys(fieldErrors).some((k) => k.startsWith('colors')) ? <p className="text-xs text-error">{Object.entries(fieldErrors).find(([k]) => k.startsWith('colors'))?.[1]}</p> : null}
+              <div className="border-t border-ink/10 pt-4">
+                <Input
+                  label="Same style in other colours (colour group)"
+                  value={d.colorGroup}
+                  error={fieldErrors['details.colorGroup']}
+                  onChange={(e) => set('colorGroup', e.target.value)}
+                  placeholder="e.g. half-zip-knit-jumper"
+                  hint="Give pieces that are the same style in different colours the same group name. Each one's product page then shows all their colours (the first colour above), and a tap opens that colour's piece."
+                />
+              </div>
             </div>
           </Card>
 

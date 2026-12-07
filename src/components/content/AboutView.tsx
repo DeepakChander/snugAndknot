@@ -8,6 +8,9 @@ import Reveal, { RevealGroup, RevealItem } from '@/components/motion/Reveal'
 import Tilt from '@/components/motion/Tilt'
 import { ButtonLink } from '@/components/kit/Button'
 import { DEPARTMENT_TITLES, type Department } from '@/lib/categories'
+import { useSettings } from '@/components/providers/SettingsProvider'
+import { heroCopy } from '@/lib/hero-copy'
+import { DEPARTMENT_IMAGES, siteImagesOf } from '@/lib/site-images'
 
 /*
  * Our story, built on the owner's About text: the clothing brand first (the opening and the story),
@@ -66,7 +69,6 @@ const STANDARDS = [
 
 const QUALITY = ['Considered material selection', 'Thoughtful construction', 'Comfort-focused design', 'Attention to detail', 'Product checks before dispatch']
 
-const DEPARTMENT_IMAGES: Record<Department, string> = { women: '/images/hero/women.webp', men: '/images/hero/men.webp', kids: '/images/hero/kids.webp' }
 
 /** Counts up once when it scrolls into view. Renders the real number first, so it is never wrong without JS. */
 function Counter({ value }: { value: number }) {
@@ -150,12 +152,17 @@ function Film() {
 }
 
 export default function AboutView({ storeName, departments }: { storeName: string; departments: Department[] }) {
+  // Photographs from the admin (Site images; the departments' from Home page → Hero panels), else the built-in ones.
+  const { images: saved, homepage } = useSettings()
+  const img = siteImagesOf(saved)
+  const panels = heroCopy(homepage).heroPanels ?? []
+  const deptImage = (d: Department) => panels.find((p) => p.href.replace(/\/$/, '') === `/shop/${d}`)?.image || DEPARTMENT_IMAGES[d]
   return (
     <>
       {/* The opening: who we are, over a quiet photograph of everyday knitwear. */}
       <section data-nav-theme="dark" className="relative flex min-h-[min(92svh,820px)] items-end overflow-hidden bg-ink pt-nav text-white">
         <div className="sk-slow-zoom absolute inset-0">
-          <Image src="/images/about/stock/about-hero.jpg" alt={`A woman in a soft beige knit, the kind of everyday piece ${storeName} makes`} fill priority sizes="100vw" className="object-cover object-[50%_30%]" />
+          <Image src={img.aboutHero} unoptimized={img.aboutHero.startsWith('/api/media/')} alt={`A woman in a soft beige knit, the kind of everyday piece ${storeName} makes`} fill priority sizes="100vw" className="object-cover object-[50%_30%]" />
         </div>
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/20 md:bg-gradient-to-r md:from-black/70 md:via-black/35 md:to-black/5" />
         <div className="container-wide relative pb-16 md:pb-24">
@@ -225,13 +232,13 @@ export default function AboutView({ storeName, departments }: { storeName: strin
         <div className="grid lg:grid-cols-2">
           <div className="grid min-h-[520px] grid-cols-2 grid-rows-[1.6fr_1fr] gap-[3px] bg-bone lg:min-h-[680px]">
             <div className="relative col-span-2 overflow-hidden bg-parchment">
-              <Image src="/images/about/stock/knitting-hands.jpg" alt="Hands setting the yarn on a flat-knitting machine" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[60%_50%]" />
+              <Image src={img.aboutMaking} unoptimized={img.aboutMaking.startsWith('/api/media/')} alt="Hands setting the yarn on a flat-knitting machine" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[60%_50%]" />
             </div>
             <div className="relative overflow-hidden bg-parchment">
-              <Image src="/images/about/stock/yarn-cones.jpg" alt="Cones of yarn ready for knitting" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+              <Image src={img.aboutYarn} unoptimized={img.aboutYarn.startsWith('/api/media/')} alt="Cones of yarn ready for knitting" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
             </div>
             <div className="relative overflow-hidden bg-parchment">
-              <Image src="/images/about/stock/spools.jpg" alt="Spools of thread in soft colours" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+              <Image src={img.aboutSpools} unoptimized={img.aboutSpools.startsWith('/api/media/')} alt="Spools of thread in soft colours" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
             </div>
           </div>
           <div className="flex flex-col justify-center px-gutter py-16 md:px-[clamp(2.5rem,7vw,7rem)] lg:py-24">
@@ -336,7 +343,7 @@ export default function AboutView({ storeName, departments }: { storeName: strin
       <section aria-labelledby="about-quality" className="bg-ivory text-ink">
         <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
           <div className="relative min-h-[460px] overflow-hidden bg-parchment lg:min-h-[640px]">
-            <Image src="/images/about/stock/hand-finishing.jpg" alt="Close up of hands finishing a seam with needle and thread" fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover object-[45%_50%]" />
+            <Image src={img.aboutQuality} unoptimized={img.aboutQuality.startsWith('/api/media/')} alt="Close up of hands finishing a seam with needle and thread" fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover object-[45%_50%]" />
           </div>
           <div className="flex flex-col justify-center px-gutter py-16 md:px-[clamp(2.5rem,6vw,6rem)] lg:py-24">
             <Reveal>
@@ -376,7 +383,7 @@ export default function AboutView({ storeName, departments }: { storeName: strin
                 <RevealItem key={d}>
                   <Tilt>
                     <Link href={`/shop/${d}`} className="group relative block aspect-[4/5] overflow-hidden bg-parchment text-white">
-                      <Image src={DEPARTMENT_IMAGES[d]} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+                      <Image src={deptImage(d)} unoptimized={deptImage(d).startsWith('/api/media/')} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
                       <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
                       <span className="absolute inset-x-0 bottom-0 p-6 md:p-8">
                         <span className="block font-serif text-[clamp(2.2rem,3.6vw,3rem)] leading-none">{DEPARTMENT_TITLES[d]}</span>
@@ -395,7 +402,7 @@ export default function AboutView({ storeName, departments }: { storeName: strin
 
       {/* Our vision, on the one dark band: the knitting row behind it. */}
       <section data-nav-theme="dark" aria-labelledby="about-vision" className="relative overflow-hidden bg-ink text-white">
-        <Image src="/images/about/knitting-row.jpg" alt="" fill sizes="100vw" className="object-cover opacity-35" />
+        <Image src={img.aboutVision} unoptimized={img.aboutVision.startsWith('/api/media/')} alt="" fill sizes="100vw" className="object-cover opacity-35" />
         <div className="container-wide relative py-[clamp(5rem,11vw,9rem)]">
           <Reveal className="mx-auto max-w-3xl text-center">
             <Eyebrow className="text-white/70">Our vision</Eyebrow>
