@@ -509,9 +509,15 @@ export interface SiteSettings {
   reels: ReelsSettings
 }
 
-/** The home page's Instagram reels section: the links, in order, shown two to a row. */
+/** The home page's Instagram reels section: a short heading, then the links, in order, two to a row. */
 export interface ReelsSettings {
   enabled: boolean
+  /** Small line above the heading; '' hides it. */
+  eyebrow: string
+  /** The heading; `*words*` become the italic accent. '' hides it. */
+  title: string
+  /** One line under the heading; '' hides it. */
+  text: string
   /** Instagram reel or post links, YouTube links, or .mp4 / .webm / .mov files. */
   links: string[]
 }

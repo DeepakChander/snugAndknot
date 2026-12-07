@@ -90,6 +90,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   // The home page's Instagram reels: the shop's two reels to start with (Admin → Settings → Home page → Instagram reels).
   reels: {
     enabled: true,
+    eyebrow: 'Seen on Instagram',
+    title: 'Worn in *real life.*',
+    text: 'Real people, real rooms, the same knits you see here. Tag @snugandknot to be featured.',
     links: ['https://www.instagram.com/reel/DgkLrxTAbpr/', 'https://www.instagram.com/reel/DgNkG8EIAnT/'],
   },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.

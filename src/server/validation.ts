@@ -677,6 +677,9 @@ export const settingsSchemas = {
   images: z.object(Object.fromEntries(SITE_IMAGE_KEYS.map((k) => [k, imageUrl.default('')]))),
   reels: z.object({
     enabled: z.boolean(),
+    eyebrow: z.string().trim().max(60).default(''),
+    title: z.string().trim().max(120).default(''),
+    text: z.string().trim().max(240).default(''),
     links: z
       .array(z.string().trim().min(1, 'Paste a link').max(500).refine((v) => detectVideo(v) !== null, VIDEO_URL_HELP))
       .max(MAX_REELS, `Up to ${MAX_REELS} reels`),

@@ -872,9 +872,14 @@ function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
       <Card className="mt-6">
         <Section
           title="Instagram reels"
-          description="Reels shown two to a row on the home page, with no words around them. Paste the link of an Instagram reel (it plays when tapped), a YouTube video, or an .mp4 file (these play on their own, muted). Instagram does not let its reels start on their own, and a reel with licensed music only opens on Instagram: for those, use the video file."
+          description="A short heading, then the reels two to a row on the home page (no captions on the reels themselves). Paste the link of an Instagram reel (it plays when tapped), a YouTube video, or an .mp4 file (these play on their own, muted). Instagram does not let its reels start on their own, and a reel with licensed music only opens on Instagram: for those, use the video file."
         >
           <Toggle checked={d.enabled} onChange={(v) => s.setDraft({ ...d, enabled: v })} label="Show the reels on the home page" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="Small line above" value={d.eyebrow} error={s.err.eyebrow} onChange={(e) => s.setDraft({ ...d, eyebrow: e.target.value })} placeholder="Seen on Instagram" hint="Leave empty to hide." />
+            <Input label="Heading" value={d.title} error={s.err.title} onChange={(e) => s.setDraft({ ...d, title: e.target.value })} placeholder="Worn in *real life.*" hint="Put *stars* around words to set them in italics." />
+          </div>
+          <Textarea label="Line under the heading" rows={2} value={d.text} error={s.err.text} onChange={(e) => s.setDraft({ ...d, text: e.target.value })} hint="Leave empty to hide. The Follow on Instagram link uses the Instagram address in Store." />
           <div className="space-y-3">
             {d.links.map((l, i) => {
               const kind = l.trim() ? detectVideo(l)?.kind : undefined

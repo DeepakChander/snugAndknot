@@ -139,7 +139,7 @@ export default async function HomePage() {
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
       {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
       {on('collections') ? <Collections collections={collections} products={products} /> : null}
-      {settings.reels.enabled ? <InstagramReels links={settings.reels.links} /> : null}
+      {settings.reels.enabled ? <InstagramReels reels={settings.reels} instagram={settings.store.social.instagram} /> : null}
       {wall.length ? <VideoWall heading={settings.videos.heading} intro={settings.videos.intro} ctaLabel={settings.videos.ctaLabel} ctaHref={settings.videos.ctaHref} items={wall} tabs departments={open} /> : null}
       {/* With no approved reviews yet: the admin's reviews marked real; otherwise only the private
           preview link shows the admin's reviews. */}
