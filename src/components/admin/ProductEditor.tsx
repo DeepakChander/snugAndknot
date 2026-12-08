@@ -33,6 +33,8 @@ interface Draft {
   colors: DraftColor[]
   colorGroup: string
   videos: string[]
+  /** HSN code for GST invoices; empty: the default in Settings → Invoices. */
+  hsn: string
   fabric: string
   fit: string
   care: string
@@ -83,6 +85,7 @@ function toDraft(p: Product | null): Draft {
     colors,
     colorGroup: p?.details.colorGroup ?? '',
     videos: p ? productVideos(p.details) : [],
+    hsn: p?.details.hsn ?? '',
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -155,6 +158,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
         care: d.care || undefined,
         sustainability: d.sustainability || undefined,
         colorGroup: d.colorGroup.trim() || undefined,
+        hsn: d.hsn.trim() || undefined,
         videos: d.videos.map((v) => v.trim()).filter(Boolean),
         // Replaced by `videos`; cleared so the older single video does not come back.
         video: undefined,
@@ -558,6 +562,15 @@ export default function ProductEditor({ product, categories }: { product: Produc
               <Input label="Product type" value={d.productType} onChange={(e) => set('productType', e.target.value)} placeholder="Cardigan" />
               <Input label="Tags" value={d.tags} onChange={(e) => set('tags', e.target.value)} hint="Comma separated — used by search." />
               <Input label="Vendor" value={d.vendor} onChange={(e) => set('vendor', e.target.value)} />
+              <Input
+                label="HSN code (GST invoices)"
+                inputMode="numeric"
+                value={d.hsn}
+                error={fieldErrors['details.hsn']}
+                onChange={(e) => set('hsn', e.target.value.replace(/\D/g, '').slice(0, 8))}
+                placeholder="Default from Settings → Invoices"
+                hint="Only if this piece needs a different code, e.g. 6109 for a cotton T-shirt."
+              />
             </div>
           </Card>
           <Card title="Search engines">

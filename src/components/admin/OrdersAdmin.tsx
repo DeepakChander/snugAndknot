@@ -98,7 +98,8 @@ const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
   shipped: { to: 'delivered', label: 'Mark as delivered' },
 }
 
-export function OrderDetailAdmin({ order }: { order: Order }) {
+/** invoiceNote: why the order has no invoice yet (null when it has one or can be given one). */
+export function OrderDetailAdmin({ order, invoiceNote }: { order: Order; invoiceNote: string | null }) {
   const money = useMoney(order.currency)
   const { run, busy } = useMutate()
   const [tracking, setTracking] = useState(order.trackingNumber ?? '')
@@ -213,6 +214,11 @@ export function OrderDetailAdmin({ order }: { order: Order }) {
               {order.email}
             </a>
             <p className="mt-1 text-xs text-stone">{order.userId ? 'Registered customer' : 'Guest checkout'}</p>
+            {order.buyerGstin ? (
+              <p className="mt-2 text-xs">
+                GST invoice for {order.buyerBusiness || 'a business'}: <span className="font-mono">{order.buyerGstin}</span>
+              </p>
+            ) : null}
             {order.pointsEarned ? (
               <p className="mt-1 text-xs text-stone">
                 {order.pointsEarned} loyalty points {order.pointsGranted ? 'given' : order.status === 'cancelled' ? '(not given)' : '(given on delivery)'}
@@ -268,6 +274,37 @@ export function OrderDetailAdmin({ order }: { order: Order }) {
                     ? 'Refunds are made in the Razorpay dashboard. With the webhook set up, a full refund there marks this order refunded on its own.'
                     : 'Pay-on-delivery orders are marked paid automatically when delivered.'}
                 </p>
+              </>
+            )}
+          </Card>
+          <Card title="GST invoice">
+            {order.invoiceNumber ? (
+              <>
+                <p className="text-sm">
+                  <span className="font-mono">{order.invoiceNumber}</span>
+                  {order.invoiceIssuedAt ? <span className="text-stone"> · issued {formatDate(order.invoiceIssuedAt, 'en-US', { dateStyle: 'medium' })}</span> : null}
+                </p>
+                {order.status === 'cancelled' ? <p className="mt-1 text-xs text-error">The order was cancelled: the invoice is marked CANCELLED. Issue a credit note for it in your accounts.</p> : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a href={`/api/orders/${order.id}/invoice?view`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-full border border-ink/20 px-3 text-xs hover:border-ink">
+                    Open PDF
+                  </a>
+                  <a href={`/api/orders/${order.id}/invoice`} className="inline-flex h-8 items-center rounded-full border border-ink/20 px-3 text-xs hover:border-ink">
+                    Download
+                  </a>
+                  <Btn size="sm" variant="ghost" loading={busy} onClick={() => run('POST', `/api/admin/orders/${order.id}/invoice`, { action: 'resend' }, `Invoice emailed to ${order.email}.`)}>
+                    Email to customer again
+                  </Btn>
+                </div>
+              </>
+            ) : invoiceNote ? (
+              <p className="text-xs text-stone">{invoiceNote}</p>
+            ) : (
+              <>
+                <p className="text-xs text-stone">This order was confirmed before invoices were switched on.</p>
+                <Btn size="sm" variant="outline" className="mt-3" loading={busy} onClick={() => run('POST', `/api/admin/orders/${order.id}/invoice`, { action: 'issue' }, 'Invoice issued and emailed to the customer.')}>
+                  Issue invoice now
+                </Btn>
               </>
             )}
           </Card>

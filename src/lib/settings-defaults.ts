@@ -95,6 +95,26 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     text: 'Real people, real rooms, the same knits you see here. Tag @snugandknot to be featured.',
     links: ['https://www.instagram.com/reel/DgkLrxTAbpr/', 'https://www.instagram.com/reel/DgNkG8EIAnT/'],
   },
+  // GST invoices stay off until the owner enters the business's registered details and switches them on.
+  // On by default: invoices start by themselves once the business name, address and GSTIN are filled in.
+  invoice: {
+    enabled: true,
+    legalName: '',
+    address: '',
+    gstin: '',
+    state: '',
+    phone: '',
+    email: '',
+    prefix: 'SK',
+    hsn: '6110',
+    gstRate: 5,
+    higherGstRate: 18,
+    higherRateAbove: 2500,
+    exportGst: 'lut',
+    lutArn: '',
+    bank: '',
+    declaration: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+  },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.
   videos: {
     enabled: false,

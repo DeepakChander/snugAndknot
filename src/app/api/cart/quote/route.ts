@@ -13,6 +13,8 @@ export const POST = route(async (req) => {
     shippingMethod: input.shippingMethod,
     commerce: settings.commerce,
     currency: input.currency,
+    invoice: settings.invoice,
+    country: input.country,
   })
   return ok({ quote })
 })

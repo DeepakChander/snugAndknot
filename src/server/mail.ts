@@ -76,6 +76,8 @@ export interface OutgoingMail {
   text: string
   html: string
   replyTo?: string | null
+  /** Files sent with the message (e.g. the invoice PDF). */
+  attachments?: { filename: string; content: Buffer; contentType: string }[]
 }
 
 /* ───────────────────────── SMTP ───────────────────────── */
@@ -139,6 +141,7 @@ async function sendWithGmail(cfg: GmailConfig, msg: OutgoingMail): Promise<void>
     text: msg.text,
     html: msg.html,
     ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+    ...(msg.attachments?.length ? { attachments: msg.attachments } : {}),
   })
   const raw = Buffer.from(info.message as Buffer).toString('base64url')
   const post = async (token: string) =>
@@ -177,6 +180,7 @@ export async function sendMail(msg: OutgoingMail): Promise<boolean> {
     text: msg.text,
     html: msg.html,
     ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+    ...(msg.attachments?.length ? { attachments: msg.attachments } : {}),
   })
   return true
 }

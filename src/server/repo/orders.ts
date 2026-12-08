@@ -4,6 +4,8 @@ import type {
   Address,
   CommerceSettings,
   Coupon,
+  Invoice,
+  InvoiceSettings,
   Order,
   OrderItem,
   OrderStatus,
@@ -20,6 +22,8 @@ import { priceBook } from './products'
 import { iso, isoOrNull, json, newId, num, round2 } from './util'
 import { couponIn, findCurrency, variantPriceIn, baseCurrency, type ResolvedCurrency } from '@/lib/currency'
 import { returnWindowLabel } from '@/lib/policy'
+import { buildInvoice, GST_STATES, gstMode, includedGst, invoiceSeries, isIndia, isValidGstin, stateCodeFromName, statesFromPin } from '@/lib/invoice'
+import { getSettings } from './settings'
 
 export class CheckoutError extends Error {
   constructor(message: string, public status = 400) {
@@ -94,7 +98,16 @@ function mergeLines(lines: LineRequest[]): LineRequest[] {
  */
 export async function quoteCart(
   lines: LineRequest[],
-  opts: { couponCode?: string | null; shippingMethod?: ShippingMethod; commerce: CommerceSettings; currency?: string | null },
+  opts: {
+    couponCode?: string | null
+    shippingMethod?: ShippingMethod
+    commerce: CommerceSettings
+    currency?: string | null
+    /** With these, the quote shows the GST inside the prices (when the shop has a GSTIN). */
+    invoice?: InvoiceSettings
+    /** Where the order goes; unset: India when the currency is INR, abroad otherwise. */
+    country?: string | null
+  },
   q: Queryable = { query, exec: async () => {} }
 ): Promise<Quote> {
   const currency = findCurrency(opts.commerce, opts.currency) ?? baseCurrency(opts.commerce)
@@ -169,6 +182,7 @@ export async function quoteCart(
   }
   const tax = round2((afterDiscount * Math.max(0, opts.commerce.taxRate)) / 100)
   const total = round2(afterDiscount + shipping + tax)
+  const gst = quoteGst(opts, currency.code, { lines: priced, subtotal, discount, shipping: round2(shipping) }, tax)
 
   return {
     currency: currency.code,
@@ -178,11 +192,42 @@ export async function quoteCart(
     shipping: round2(shipping),
     tax,
     total,
+    gst,
     coupon,
     couponError,
     freeShippingRemaining: round2(Math.max(0, c.freeShippingThreshold - afterDiscount)),
     issues,
   }
+}
+
+/**
+ * The GST inside a quote's prices, worked out exactly as the invoice will (includedGst). Null when the
+ * shop has no GSTIN, a tax is added on top instead (Settings → Commerce → tax rate), or the rate
+ * threshold cannot apply (it is in rupees, so GST in the price needs INR, except a zero-rated export).
+ */
+function quoteGst(
+  opts: { invoice?: InvoiceSettings; country?: string | null },
+  currency: string,
+  cart: { lines: { price: number; quantity: number }[]; subtotal: number; discount: number; shipping: number },
+  addedTax: number
+): Quote['gst'] {
+  const s = opts.invoice
+  if (!s || addedTax > 0 || !cart.lines.length || !isValidGstin(s.gstin)) return null
+  const country = opts.country?.trim() || (currency === 'INR' ? 'India' : 'abroad')
+  const mode = gstMode(country, s)
+  if (mode !== 'export-lut' && currency !== 'INR') return null
+  const r = includedGst({ ...cart, mode, settings: s })
+  return { mode, tax: r.tax, rates: r.rates.map(({ rate, tax }) => ({ rate, tax })) }
+}
+
+/**
+ * An Indian address's state as the GST state's own name: "MP" → "Madhya Pradesh"; one the shopper
+ * left unclear is taken from the PIN code. Other countries are left as written.
+ */
+export function tidyIndianState(address: Address): Address {
+  if (!isIndia(address.country)) return address
+  const code = stateCodeFromName(address.state) ?? statesFromPin(address.postalCode)[0] ?? null
+  return code ? { ...address, state: GST_STATES[code] } : address
 }
 
 /* ─────────────────────────── Orders ─────────────────────────── */
@@ -232,6 +277,10 @@ function mapOrder(r: Row, items: OrderItem[]): Order {
     cancelledAt: isoOrNull(r.cancelled_at),
     paidAt: isoOrNull(r.paid_at),
     paymentReference: r.razorpay_payment_id ?? null,
+    buyerGstin: r.buyer_gstin ?? null,
+    buyerBusiness: r.buyer_business ?? null,
+    invoiceNumber: r.invoice_number ?? null,
+    invoiceIssuedAt: isoOrNull(r.invoice_issued_at),
     items,
   }
 }
@@ -261,6 +310,9 @@ export interface PlaceOrderInput {
   commerce: CommerceSettings
   /** Must be one of the shop's currencies (the route checks); defaults to the base currency. */
   currency?: string | null
+  /** A business buyer's GSTIN (already checked) and business name, for a GST invoice. */
+  buyerGstin?: string | null
+  buyerBusiness?: string | null
 }
 
 /**
@@ -314,12 +366,14 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
 
     await q.query(
       `INSERT INTO orders (id, order_number, user_id, email, customer_name, status, payment_method, payment_status,
-         shipping_method, subtotal, shipping, discount, tax, total, coupon_code, shipping_address, notes, points_earned, currency)
-       VALUES ($1, $2, $3, lower($4), $5, $17, $6, 'pending', $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16, $18)`,
+         shipping_method, subtotal, shipping, discount, tax, total, coupon_code, shipping_address, notes, points_earned, currency,
+         buyer_gstin, buyer_business)
+       VALUES ($1, $2, $3, lower($4), $5, $17, $6, 'pending', $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16, $18, $19, $20)`,
       [
         id, orderNumber, input.userId, input.email.trim(), name, input.paymentMethod, input.shippingMethod,
         quote.subtotal, quote.shipping, quote.discount, quote.tax, quote.total, quote.coupon?.code ?? null,
-        JSON.stringify(input.address), input.notes, points, status, quote.currency,
+        JSON.stringify(tidyIndianState(input.address)), input.notes, points, status, quote.currency,
+        input.buyerGstin || null, input.buyerGstin ? input.buyerBusiness || null : null,
       ]
     )
     for (const [i, l] of quote.lines.entries()) {
@@ -528,6 +582,9 @@ export async function updateOrderAdmin(
   id: string,
   patch: { status?: OrderStatus; paymentStatus?: PaymentStatus; trackingNumber?: string | null; adminNotes?: string | null }
 ): Promise<Order | null> {
+  // Read before the transaction: a query outside it would wait on the transaction's own connection
+  // (the local database has only one).
+  const invoiceSettings = patch.status && INVOICED.includes(patch.status) ? (await getSettings()).invoice : null
   const updated = await tx(async (q) => {
     const rows = await q.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id])
     const current = rows[0]
@@ -577,9 +634,85 @@ export async function updateOrderAdmin(
     if (patch.trackingNumber !== undefined) set('tracking_number', patch.trackingNumber)
     if (patch.adminNotes !== undefined) set('admin_notes', patch.adminNotes)
     await q.query(`UPDATE orders SET ${sets.join(', ')} WHERE id = $1`, params)
+    // Confirming the order (or skipping straight to shipped or delivered) issues its GST invoice, in
+    // this same transaction, so its number is used only if the change is saved.
+    if (invoiceSettings && patch.status !== current.status && !current.invoice_number) {
+      await issueInvoice(q, id, invoiceSettings)
+    }
     return true
   })
   return updated ? getOrderById(id) : null
+}
+
+/* ─────────────────────────── GST invoices ─────────────────────────── */
+
+/** Statuses an order has an invoice in: confirmed onwards (not cancelled before that). */
+const INVOICED: OrderStatus[] = ['confirmed', 'shipped', 'delivered']
+
+/** Invoices are on and the business details they need are filled in. */
+export function invoicesReady(s: InvoiceSettings): boolean {
+  return s.enabled && !!s.legalName.trim() && !!s.address.trim() && isValidGstin(s.gstin)
+}
+
+/** Why an order cannot have an invoice yet, or null when it can. */
+export function invoiceProblem(order: Pick<Order, 'status' | 'currency' | 'invoiceNumber' | 'shippingAddress'>, s: InvoiceSettings): string | null {
+  if (order.invoiceNumber) return null
+  if (!invoicesReady(s)) return 'Invoices are switched off or the business details are missing (Settings → Invoices).'
+  if (order.currency !== 'INR' && gstMode(order.shippingAddress?.country, s) !== 'export-lut') {
+    return 'GST invoices are issued in INR, except zero-rated exports (Settings → Invoices → orders outside India).'
+  }
+  if (!INVOICED.includes(order.status)) return 'An invoice is issued once the order is confirmed.'
+  return null
+}
+
+/**
+ * Gives the order its invoice number (the next in this financial year's series) and saves the
+ * invoice as issued. Runs inside the caller's transaction: the counter row stays locked until it
+ * commits, and a rolled-back change gives the number back, so numbers have no gaps. Does nothing
+ * when the order already has one, invoices are not set up, or it is not in INR (zero-rated exports may be in any currency).
+ */
+async function issueInvoice(q: Queryable, id: string, s: InvoiceSettings): Promise<boolean> {
+  if (!invoicesReady(s)) return false
+  const rows = await q.query('SELECT * FROM orders WHERE id = $1', [id])
+  if (!rows[0] || rows[0].invoice_number) return false
+  const [order] = await attachItems(q, rows)
+  if (order.currency !== 'INR' && gstMode(order.shippingAddress?.country, s) !== 'export-lut') return false
+  const productIds = [...new Set(order.items.map((i) => i.productId).filter((p): p is string => !!p))]
+  const hsnRows = productIds.length ? await q.query<{ id: string; hsn: string | null }>(`SELECT id, details->>'hsn' AS hsn FROM products WHERE id = ANY($1::text[])`, [productIds]) : []
+  const issuedAt = new Date()
+  const series = invoiceSeries(s.prefix, issuedAt)
+  const [counter] = await q.query<{ n: number }>(
+    `INSERT INTO invoice_counters (series, last_number) VALUES ($1, 1)
+     ON CONFLICT (series) DO UPDATE SET last_number = invoice_counters.last_number + 1, updated_at = now()
+     RETURNING last_number AS n`,
+    [series]
+  )
+  const number = `${series}/${Number(counter.n)}`
+  const invoice = buildInvoice({ order, settings: s, hsnByProduct: Object.fromEntries(hsnRows.filter((r) => r.hsn).map((r) => [r.id, r.hsn as string])), number, issuedAt })
+  await q.query('UPDATE orders SET invoice_number = $2, invoice_issued_at = $3, invoice = $4::jsonb WHERE id = $1', [id, number, issuedAt.toISOString(), JSON.stringify(invoice)])
+  return true
+}
+
+/** Issues the invoice of a confirmed order that has none (confirmed before invoices were switched on). */
+export async function issueInvoiceNow(id: string): Promise<Order | null> {
+  const s = (await getSettings()).invoice
+  const done = await tx(async (q) => {
+    const rows = await q.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id])
+    if (!rows[0]) return false
+    const [order] = await attachItems(q, rows)
+    const problem = invoiceProblem(order, s)
+    if (problem) throw new CheckoutError(problem, 409)
+    if (!order.invoiceNumber) await issueInvoice(q, id, s)
+    return true
+  })
+  return done ? getOrderById(id) : null
+}
+
+/** The order's invoice as issued, with whether the order was cancelled since. */
+export async function getInvoice(orderId: string): Promise<{ invoice: Invoice; cancelled: boolean; userId: string | null } | null> {
+  const [row] = await query<{ invoice: unknown; status: string; user_id: string | null }>('SELECT invoice, status, user_id FROM orders WHERE id = $1 AND invoice IS NOT NULL', [orderId])
+  if (!row) return null
+  return { invoice: json<Invoice>(row.invoice, null as unknown as Invoice), cancelled: row.status === 'cancelled', userId: row.user_id }
 }
 
 /* ─────────────────────────── Returns ─────────────────────────── */

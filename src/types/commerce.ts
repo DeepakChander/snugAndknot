@@ -45,6 +45,8 @@ export interface ProductDetails {
   videos?: string[]
   /** Older single video, from before a product could have several. Read with productVideos(). */
   video?: string
+  /** The HSN code printed on GST invoices for this piece. Empty: the default in Settings → Invoices. */
+  hsn?: string
 }
 
 /** Another colour of the same style: a piece in the same colour group. */
@@ -262,7 +264,74 @@ export interface Order {
   paidAt: string | null
   /** Razorpay's payment id (pay_…), once paid online. */
   paymentReference: string | null
+  /** A business buyer's GSTIN and name, given at checkout for a GST invoice. Null for everyone else. */
+  buyerGstin: string | null
+  buyerBusiness: string | null
+  /** The GST invoice, once issued (when the order is confirmed and invoices are switched on). */
+  invoiceNumber: string | null
+  invoiceIssuedAt: string | null
   items: OrderItem[]
+}
+
+/**
+ * A GST tax invoice as it was issued: every figure and both parties' details are saved with the
+ * order, so the invoice reads the same later even if prices, settings or the address change.
+ */
+export interface Invoice {
+  number: string
+  /** ISO date-time it was issued. */
+  issuedAt: string
+  orderNumber: string
+  orderDate: string
+  currency: string
+  paymentTerms: string
+  paymentReference: string | null
+  seller: InvoiceParty
+  buyer: InvoiceParty
+  shipTo: InvoiceParty
+  /** Where the goods go, e.g. "Madhya Pradesh (23)". */
+  placeOfSupply: string
+  /** Seller and place of supply are in different states: IGST instead of CGST + SGST. */
+  interState: boolean
+  /** Prices already included GST (the tax was taken out of them), or it was added at checkout. */
+  taxIncluded: boolean
+  /** Export endorsement printed on the invoice (absent on invoices issued before exports were handled). */
+  endorsement?: string | null
+  /** Letter of Undertaking reference (ARN) for a zero-rated export. */
+  lut?: string | null
+  lines: InvoiceLine[]
+  taxable: number
+  cgst: number
+  sgst: number
+  igst: number
+  total: number
+  quantity: number
+  bank: string[]
+  declaration: string
+}
+
+export interface InvoiceParty {
+  name: string
+  lines: string[]
+  gstin: string | null
+  state: string
+  stateCode: string | null
+  phone?: string
+  email?: string
+}
+
+export interface InvoiceLine {
+  description: string
+  details: string[]
+  hsn: string
+  quantity: number
+  /** Taxable value of one piece (after any discount, without GST). */
+  rate: number
+  taxable: number
+  gstRate: number
+  tax: number
+  /** Shipping is a line without a quantity in pieces. */
+  shipping?: boolean
 }
 
 export type ReturnStatus = 'pending' | 'approved' | 'rejected' | 'received' | 'refunded'
@@ -320,6 +389,8 @@ export interface Quote {
   shipping: number
   tax: number
   total: number
+  /** GST already inside the total (the shop is GST-registered), or null. */
+  gst: { mode: 'domestic' | 'export-lut' | 'export-igst'; tax: number; rates: { rate: number; tax: number }[] } | null
   coupon: Coupon | null
   couponError: string | null
   freeShippingRemaining: number
@@ -520,6 +591,43 @@ export interface SiteSettings {
   showcase: ShowcaseSettings
   images: SiteImages
   reels: ReelsSettings
+  invoice: InvoiceSettings
+}
+
+/**
+ * GST tax invoices (Admin → Settings → Invoices). Private: never sent to the storefront. While
+ * switched off no invoice is issued; switching on needs the business name, address and GSTIN.
+ */
+export interface InvoiceSettings {
+  enabled: boolean
+  /** The registered business name, as on the GST certificate. */
+  legalName: string
+  /** The registered address, one line per line. */
+  address: string
+  gstin: string
+  /** The registered state's name (its code comes from the GSTIN). */
+  state: string
+  phone: string
+  email: string
+  /** Start of every invoice number: SK → SK/26-27/1, SK/26-27/2 … (restarts each April). */
+  prefix: string
+  /** HSN code for pieces that have none of their own (6110: knitted jerseys and pullovers). */
+  hsn: string
+  /** GST rate in percent. */
+  gstRate: number
+  /** A higher rate for pieces whose price (without GST) is above `higherRateAbove`. 0: not used. */
+  higherGstRate: number
+  higherRateAbove: number
+  /**
+   * Orders delivered outside India: 'lut' = zero-rated under a Letter of Undertaking (no GST in the
+   * price), 'igst' = IGST paid and claimed back later (GST stays in the price).
+   */
+  exportGst: 'lut' | 'igst'
+  /** The LUT's ARN, printed on zero-rated export invoices. */
+  lutArn: string
+  /** Bank details printed at the bottom, one line per line. Empty: not printed. */
+  bank: string
+  declaration: string
 }
 
 /** The home page's Instagram reels section: a short heading, then the links, in order, two to a row. */

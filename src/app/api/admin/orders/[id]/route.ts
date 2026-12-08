@@ -2,7 +2,7 @@ import { CheckoutError, getOrderAdmin, updateOrderAdmin } from '@/server/repo/or
 import { invalidate } from '@/server/catalog'
 import { HttpError, ok, parseBody, requireAdmin, route } from '@/server/http'
 import { orderPatchSchema } from '@/server/validation'
-import { orderStatusToCustomer, orderUpdated } from '@/server/notify-events'
+import { invoiceToCustomer, orderStatusToCustomer, orderUpdated } from '@/server/notify-events'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -29,6 +29,8 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     if (before && after) {
       await orderUpdated(before, after, admin.email)
       await orderStatusToCustomer(before, after)
+      // Confirming issued the GST invoice: it goes to the customer as a PDF.
+      if (!before.invoiceNumber && after.invoiceNumber) await invoiceToCustomer(after)
     }
     return ok({ order })
   } catch (err) {

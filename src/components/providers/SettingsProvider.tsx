@@ -13,6 +13,8 @@ export type PublicSettings = Pick<SiteSettings, 'store' | 'commerce' | 'announce
   signInCodes?: boolean
   /** The admin's site photographs (Admin → Settings → Site images); read with siteImage(). */
   images?: Partial<SiteImages>
+  /** The shop has a GSTIN, so prices in rupees include GST (only this flag is published, not the GSTIN). */
+  gstRegistered?: boolean
 }
 
 export interface NavData {

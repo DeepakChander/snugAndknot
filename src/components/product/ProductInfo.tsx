@@ -31,7 +31,7 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
   const { currency: cur } = useCurrency()
   const productPriceOf = useProductPrice()
   const variantPriceOf = useVariantPrice()
-  const { commerce } = useSettings()
+  const { commerce, gstRegistered } = useSettings()
   const addItem = useCartStore((s) => s.addItem)
   const openCart = useCartStore((s) => s.openCart)
   const addToast = useUIStore((s) => s.addToast)
@@ -129,6 +129,11 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
       {priced && discountPercent(price, compareAt) > 0 ? (
         <p data-money className="mt-2 text-xs text-burgundy">
           You save {money((compareAt ?? price) - price)}
+        </p>
+      ) : null}
+      {priced && gstRegistered ? (
+        <p data-money className="mt-1 text-xs text-stone">
+          {cur.code === 'INR' ? 'Inclusive of all taxes (GST)' : 'Import duty or taxes of your country, if any, are paid on delivery'}
         </p>
       ) : null}
 

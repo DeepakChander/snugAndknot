@@ -3,6 +3,7 @@ import Analytics from '@/components/layout/Analytics'
 import type { NavData, PublicSettings } from '@/components/providers/SettingsProvider'
 import { getAllCategories, getCollections, getProducts, getStoreSettings } from '@/server/catalog'
 import { currencies } from '@/lib/currency'
+import { isValidGstin } from '@/lib/invoice'
 import { codesAvailable } from '@/server/otp'
 import type { CommerceSettings } from '@/types/commerce'
 
@@ -41,6 +42,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     reviews: settings.reviews,
     signInCodes: codesAvailable(),
     images: settings.images,
+    gstRegistered: isValidGstin(settings.invoice.gstin),
   }
 
   const department = (g: 'men' | 'women' | 'kids') => {

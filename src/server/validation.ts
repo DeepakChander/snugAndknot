@@ -4,6 +4,7 @@ import { MAX_PRODUCT_VIDEOS, MAX_WALL_PRODUCTS, MAX_WALL_VIDEOS, WALL_DEPARTMENT
 import { SHOWCASE_MAX } from '@/lib/showcase'
 import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
+import { isIndia, isValidGstin, normalizeGstin, normalizePin } from '@/lib/invoice'
 
 const VIDEO_URL_HELP = 'Upload a video, or use an https:// link to an .mp4, .webm or .mov file, a YouTube video or Short, or an Instagram post or reel'
 
@@ -165,6 +166,8 @@ export const quoteSchema = z.object({
   shippingMethod: z.enum(['standard', 'express']).optional(),
   /** The currency the shopper sees. Unknown or unset: the base currency. */
   currency: currencyCode.optional(),
+  /** Where the order will go (as picked at checkout): decides how GST applies. Unset: judged by the currency. */
+  country: trimmed(80).optional(),
 })
 
 export const addressSchema = z.object({
@@ -193,7 +196,19 @@ export const orderSchema = z.object({
   paymentMethod: z.enum(['cod', 'razorpay']),
   /** The currency the shopper saw. It must be one the shop sells in, or the order is refused. */
   currency: currencyCode.optional(),
+  /** A business buyer's details for a GST invoice (optional). */
+  business: z
+    .object({
+      name: trimmed(120),
+      gstin: z.string().transform(normalizeGstin).refine(isValidGstin, 'Check the GSTIN: 15 characters, as on the GST certificate'),
+    })
+    .nullable()
+    .optional(),
 }).superRefine((o, ctx) => {
+  // An Indian PIN code is six digits; it also tells the state (and so the GST) when the state is unclear.
+  if (isIndia(o.address.country) && !normalizePin(o.address.postalCode)) {
+    ctx.addIssue({ code: 'custom', path: ['address', 'postalCode'], message: 'Enter the 6-digit PIN code' })
+  }
   // Cash on delivery needs a number the courier can call (8 to 15 digits, with or without the country code).
   const digits = (o.address.phone ?? '').replace(/\D/g, '').length
   if (o.paymentMethod === 'cod' && (digits < 8 || digits > 15)) {
@@ -267,6 +282,10 @@ export const productSchema = z
           .array(trimmed(500).refine((v) => v === '' || detectVideo(v) !== null, VIDEO_URL_HELP))
           .max(MAX_PRODUCT_VIDEOS, `At most ${MAX_PRODUCT_VIDEOS} videos per product`)
           .transform((list) => list.filter(Boolean))
+          .optional(),
+        hsn: trimmed(8)
+          .refine((v) => v === '' || /^\d{4,8}$/.test(v), 'An HSN code is 4 to 8 digits')
+          .transform((v) => v || undefined)
           .optional(),
       })
       .default({}),
@@ -696,6 +715,25 @@ export const settingsSchemas = {
   }),
   // One photograph per slot; '' keeps the built-in one.
   images: z.object(Object.fromEntries(SITE_IMAGE_KEYS.map((k) => [k, imageUrl.default('')]))),
+  invoice: z
+    .object({
+      enabled: z.boolean(),
+      legalName: trimmed(120),
+      address: trimmed(400),
+      gstin: z.string().transform(normalizeGstin).refine((v) => v === '' || isValidGstin(v), 'Check the GSTIN: 15 characters, as on the GST certificate'),
+      state: trimmed(60),
+      phone: trimmed(40),
+      email: z.union([z.literal(''), emailSchema]),
+      prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,6}$/, 'Up to 6 letters or digits, e.g. SK'),
+      hsn: z.string().trim().regex(/^\d{4,8}$/, 'An HSN code is 4 to 8 digits'),
+      gstRate: z.coerce.number().finite().min(0).max(40),
+      higherGstRate: z.coerce.number().finite().min(0).max(40),
+      higherRateAbove: z.coerce.number().finite().min(0).max(1_000_000),
+      exportGst: z.enum(['lut', 'igst']).default('lut'),
+      lutArn: z.string().trim().toUpperCase().max(40).default(''),
+      bank: trimmed(400),
+      declaration: trimmed(400),
+    }),
   reels: z.object({
     enabled: z.boolean(),
     eyebrow: z.string().trim().max(60).default(''),
