@@ -107,6 +107,8 @@ export function VideoField({
   onChange,
   error,
   placeholder = 'https://… .mp4, YouTube or Instagram link',
+  preview = true,
+  inputClassName,
   children,
 }: {
   label: string
@@ -114,6 +116,9 @@ export function VideoField({
   onChange: (url: string) => void
   error?: string
   placeholder?: string
+  /** False when the page shows its own, larger preview. */
+  preview?: boolean
+  inputClassName?: string
   children?: ReactNode
 }) {
   const file = useRef<HTMLInputElement>(null)
@@ -136,15 +141,17 @@ export function VideoField({
             : 'Upload a video from your computer (MP4, WebM or MOV, up to 50 MB), or paste a link.'
   return (
     <div className="flex gap-3">
-      <div className="relative aspect-[9/16] w-16 shrink-0 overflow-hidden rounded-lg bg-parchment ring-1 ring-ink/10 sm:w-20">
-        {source?.kind === 'file' ? (
-          <video key={source.src} src={source.src} muted loop autoPlay playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center p-1 text-center text-[10px] leading-tight text-stone">{source?.kind === 'youtube' ? 'YouTube' : source?.kind === 'instagram' ? 'Instagram' : 'No video'}</span>
-        )}
-      </div>
+      {preview ? (
+        <div className="relative aspect-[9/16] w-16 shrink-0 overflow-hidden rounded-lg bg-parchment ring-1 ring-ink/10 sm:w-20">
+          {source?.kind === 'file' ? (
+            <video key={source.src} src={source.src} muted loop autoPlay playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center p-1 text-center text-[10px] leading-tight text-stone">{source?.kind === 'youtube' ? 'YouTube' : source?.kind === 'instagram' ? 'Instagram' : 'No video'}</span>
+          )}
+        </div>
+      ) : null}
       <div className="min-w-0 flex-1 space-y-2">
-        <Input label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} error={error ?? (value.trim() && !source ? 'Not a video link we can play' : undefined)} hint={hint} />
+        <Input label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputClassName} error={error ?? (value.trim() && !source ? 'Not a video link we can play' : undefined)} hint={hint} />
         <div className="flex flex-wrap items-center gap-2">
           <Btn size="sm" variant="outline" loading={progress !== null} onClick={() => file.current?.click()}>
             Upload from computer

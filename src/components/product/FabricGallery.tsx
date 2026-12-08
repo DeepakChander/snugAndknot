@@ -5,13 +5,22 @@ import { useCallback, useRef, useState } from 'react'
 import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { cn } from '@/lib/format'
 import type { ProductImage } from '@/types/commerce'
+import { photosForColor } from '@/lib/product-photos'
+import { useProductColor } from './ProductColor'
 
 /**
  * Product photographs. On a desktop every photograph is laid out at once in two columns (the buy
  * panel stays beside them); on a phone they swipe sideways with a counter. Any photograph opens
- * enlarged, where a click zooms in where you point.
+ * enlarged, where a click zooms in where you point. When the shopper chooses a colour, that colour's
+ * photos show, then the ones for every colour.
  */
-export default function FabricGallery({ images, title }: { images: ProductImage[]; title: string }) {
+export default function FabricGallery({ images: all, title }: { images: ProductImage[]; title: string }) {
+  const picked = useProductColor()
+  const images = picked ? photosForColor(all, picked.color, picked.colors) : all
+  return <Photos key={picked?.color ?? ''} images={images} title={title} />
+}
+
+function Photos({ images, title }: { images: ProductImage[]; title: string }) {
   const [zoomAt, setZoomAt] = useState<number | null>(null)
   const [index, setIndex] = useState(0)
   const strip = useRef<HTMLDivElement>(null)

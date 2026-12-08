@@ -23,6 +23,14 @@ export type VideoKind = VideoSource['kind']
 /** The most clips the video wall holds (across the departments), and the most pieces tagged in one clip. */
 export const MAX_WALL_VIDEOS = 48
 export const MAX_WALL_PRODUCTS = 12
+/** The most videos one product can have. */
+export const MAX_PRODUCT_VIDEOS = 8
+
+/** A product's videos, in order: the list, or the older single video. */
+export function productVideos(details: { videos?: string[]; video?: string }): string[] {
+  const list = details.videos?.length ? details.videos : details.video ? [details.video] : []
+  return list.map((v) => v.trim()).filter(Boolean)
+}
 
 const FILE_EXT = /\.(mp4|webm|mov)$/i
 /** A video uploaded in the admin (Admin → Media, or the upload button beside a video link). */

@@ -1,18 +1,17 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useUIStore } from '@/stores/ui-store'
 import { useCurrency, useMoney } from '@/components/providers/SettingsProvider'
 import { currencySymbol } from '@/lib/currency'
 import { Badge, Btn, Card, Input, PageHeader, Select, STATUS_TONE, Textarea, Toggle, confirmAction, useMutate } from './ui'
-import { MediaLibrary, uploadImage } from './ImagePicker'
 import { VideoField } from './VideoField'
-import { ApiError } from '@/lib/api'
+import ProductPhotos, { type DraftColor, type DraftImage } from './ProductPhotos'
 import { cn } from '@/lib/format'
-import type { Category, ColorSwatch, Gender, PriceBook, Product, ProductImage, ProductStatus } from '@/types/commerce'
+import { MAX_PRODUCT_VIDEOS, productVideos } from '@/lib/video'
+import type { Category, Gender, PriceBook, Product, ProductStatus } from '@/types/commerce'
 
 /** `prices`: this variant's own price per additional currency; empty inherits the product's. */
 type VariantRow = { id?: string; title?: string; sku: string; size: string; color: string; price: string; compareAtPrice: string; inventory: string; prices: Record<string, string> }
@@ -30,10 +29,10 @@ interface Draft {
   compareAtPrice: string
   /** Per additional currency (e.g. INR): price and compare-at. An empty price: not sold in it yet. */
   prices: Record<string, { price: string; compareAtPrice: string }>
-  images: ProductImage[]
-  colors: ColorSwatch[]
+  images: DraftImage[]
+  colors: DraftColor[]
   colorGroup: string
-  video: string
+  videos: string[]
   fabric: string
   fit: string
   care: string
@@ -58,7 +57,15 @@ const slug = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)
 
+function swap<T>(arr: T[], i: number, j: number) {
+  const a = [...arr]
+  ;[a[i], a[j]] = [a[j], a[i]]
+  return a
+}
+
 function toDraft(p: Product | null): Draft {
+  // Keys by position, so the server's render and the browser's agree; colours added later get new ones.
+  const colors: DraftColor[] = (p?.colors ?? []).map((c, i) => ({ key: `saved-${i}`, name: c.name, hex: c.hex }))
   return {
     title: p?.title ?? '',
     handle: p?.handle ?? '',
@@ -71,10 +78,11 @@ function toDraft(p: Product | null): Draft {
     price: p ? String(p.price) : '',
     compareAtPrice: p?.compareAtPrice ? String(p.compareAtPrice) : '',
     prices: Object.fromEntries(Object.entries(p?.prices ?? {}).map(([c, x]) => [c, { price: String(x.price), compareAtPrice: x.compareAtPrice ? String(x.compareAtPrice) : '' }])),
-    images: p?.images ?? [],
-    colors: p?.colors ?? [],
+    // A photo tagged with a colour the piece no longer has is shown for every colour.
+    images: (p?.images ?? []).map(({ color, ...img }) => ({ ...img, colorKey: colors.find((c) => c.name === color)?.key ?? '' })),
+    colors,
     colorGroup: p?.details.colorGroup ?? '',
-    video: p?.details.video ?? '',
+    videos: p ? productVideos(p.details) : [],
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -121,10 +129,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
   const { run, busy, fieldErrors } = useMutate()
   const [d, setD] = useState<Draft>(() => toDraft(product))
   const [handleTouched, setHandleTouched] = useState(!!product)
-  const [library, setLibrary] = useState(false)
-  const [uploading, setUploading] = useState(false)
   const [sizesInput, setSizesInput] = useState('XS, S, M, L, XL')
-  const fileRef = useRef<HTMLInputElement>(null)
   const isNew = !product
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
@@ -150,7 +155,9 @@ export default function ProductEditor({ product, categories }: { product: Produc
         care: d.care || undefined,
         sustainability: d.sustainability || undefined,
         colorGroup: d.colorGroup.trim() || undefined,
-        video: d.video.trim() || undefined,
+        videos: d.videos.map((v) => v.trim()).filter(Boolean),
+        // Replaced by `videos`; cleared so the older single video does not come back.
+        video: undefined,
         features: d.features
           .split('\n')
           .map((s) => s.trim())
@@ -167,8 +174,10 @@ export default function ProductEditor({ product, categories }: { product: Produc
       price: Number(d.price),
       compareAtPrice: num(d.compareAtPrice),
       prices: productPrices,
-      images: d.images.filter((i) => i.src.trim()),
-      colors: d.colors.filter((c) => c.name.trim()),
+      images: d.images
+        .filter((i) => i.src.trim())
+        .map(({ colorKey, ...img }) => ({ ...img, color: d.colors.find((c) => c.key === colorKey)?.name.trim() || undefined })),
+      colors: d.colors.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), hex: c.hex })),
       featured: d.featured,
       isNew: d.isNew,
       bestseller: d.bestseller,
@@ -214,7 +223,8 @@ export default function ProductEditor({ product, categories }: { product: Produc
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-    const colors = d.colors.length ? d.colors.map((c) => c.name) : ['']
+    const named = d.colors.map((c) => c.name.trim()).filter(Boolean)
+    const colors = named.length ? named : ['']
     const base = (d.handle || slug(d.title) || 'item').toUpperCase().replace(/-/g, '').slice(0, 10)
     const rows: VariantRow[] = []
     for (const color of colors) {
@@ -236,12 +246,27 @@ export default function ProductEditor({ product, categories }: { product: Produc
     set('variants', rows)
   }
 
-  const moveImage = (i: number, dir: -1 | 1) => {
-    const imgs = [...d.images]
-    const j = i + dir
-    if (j < 0 || j >= imgs.length) return
-    ;[imgs[i], imgs[j]] = [imgs[j], imgs[i]]
-    set('images', imgs)
+  /** The sizes and stock for sale in one colour. */
+  const stockFor = (name: string) => {
+    const rows = d.variants.filter((v) => v.color.trim() === name)
+    return { sizes: rows.map((v) => v.size).filter(Boolean), stock: rows.reduce((s, v) => s + (parseInt(v.inventory, 10) || 0), 0) }
+  }
+
+  /** A colour with no sizes yet gets the sizes the piece already has (or the usual ones), with no stock. */
+  function addSizesFor(color: string) {
+    const known = [...new Set(d.variants.map((v) => v.size.trim()).filter(Boolean))]
+    const sizes = known.length
+      ? known
+      : sizesInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+    const base = (d.handle || slug(d.title) || 'item').toUpperCase().replace(/-/g, '').slice(0, 10)
+    const code = color.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()
+    const rows: VariantRow[] = sizes.map((size) => ({ sku: `SNK-${base}-${code ? code + '-' : ''}${size.replace(/\s+/g, '').toUpperCase()}`, size, color, price: '', compareAtPrice: '', inventory: '0', prices: {} }))
+    // A size-only row with no colour becomes this colour's instead of staying beside it.
+    setD((x) => ({ ...x, variants: [...x.variants.filter((v) => v.color.trim() || !sizes.includes(v.size.trim())), ...rows] }))
+    addToast(`Added sizes ${sizes.join(', ')} for ${color}. Set their stock in Variants & stock, then save.`)
   }
 
   return (
@@ -296,81 +321,43 @@ export default function ProductEditor({ product, categories }: { product: Produc
             </div>
           </Card>
 
-          <Card
-            title={`Images (${d.images.length})`}
-            actions={
-              <div className="flex gap-2">
-                <Btn size="sm" variant="outline" loading={uploading} onClick={() => fileRef.current?.click()}>
-                  Upload
-                </Btn>
-                <Btn size="sm" variant="outline" onClick={() => setLibrary(true)}>
-                  From library
-                </Btn>
-                <Btn size="sm" variant="ghost" onClick={() => set('images', [...d.images, { src: '', alt: '' }])}>
-                  Add URL
-                </Btn>
-              </div>
-            }
-          >
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-              className="hidden"
-              onChange={async (e) => {
-                const files = Array.from(e.target.files ?? [])
-                e.target.value = ''
-                if (!files.length) return
-                setUploading(true)
-                const added: ProductImage[] = []
-                for (const f of files) {
-                  try {
-                    added.push({ src: await uploadImage(f), alt: d.title })
-                  } catch (error) {
-                    addToast(`${f.name}: ${error instanceof ApiError ? error.message : 'upload failed'}`, 'error')
-                  }
-                }
-                setD((x) => ({ ...x, images: [...x.images, ...added] }))
-                setUploading(false)
-                if (added.length) addToast(`${added.length} image(s) uploaded — save to publish.`)
-              }}
-            />
-            {d.images.length ? (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {d.images.map((img, i) => (
-                  <li key={i} className="flex gap-3 rounded-xl border border-ink/10 bg-white p-3">
-                    <span className="relative h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-parchment">
-                      {img.src ? <Image src={img.src} alt="" fill sizes="72px" className="object-cover" unoptimized={img.src.startsWith('/api/media/')} /> : null}
-                      {i === 0 ? <span className="absolute left-1 top-1 rounded bg-ink px-1.5 py-0.5 text-[10px] text-ivory">Main</span> : null}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <input value={img.src} onChange={(e) => set('images', d.images.map((x, j) => (j === i ? { ...x, src: e.target.value } : x)))} placeholder="Image URL" className="w-full rounded-lg border border-ink/15 px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-ink/50" />
-                      <input value={img.alt} onChange={(e) => set('images', d.images.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} placeholder="Alt text (describe the photo)" className="w-full rounded-lg border border-ink/15 px-2.5 py-1.5 text-xs outline-none focus:border-ink/50" />
-                      <div className="flex gap-1">
-                        <Btn size="sm" variant="ghost" onClick={() => moveImage(i, -1)} disabled={i === 0} aria-label="Move earlier">
-                          ↑
-                        </Btn>
-                        <Btn size="sm" variant="ghost" onClick={() => moveImage(i, 1)} disabled={i === d.images.length - 1} aria-label="Move later">
-                          ↓
-                        </Btn>
-                        <Btn size="sm" variant="ghost" className="text-error" onClick={() => set('images', d.images.filter((_, j) => j !== i))}>
-                          Remove
-                        </Btn>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-stone">No images yet. The first image is used on product cards.</p>
-            )}
-            {err('images') ? <p className="mt-2 text-xs text-error">{err('images')}</p> : null}
-          </Card>
+          <ProductPhotos
+            title={d.title}
+            images={d.images}
+            colors={d.colors}
+            error={err('images') ?? Object.entries(fieldErrors).find(([k]) => k.startsWith('images.'))?.[1]}
+            colorError={Object.entries(fieldErrors).find(([k]) => k.startsWith('colors'))?.[1]}
+            stockFor={stockFor}
+            onImages={(images) => set('images', images)}
+            onColors={(colors) => set('colors', colors)}
+            onRename={(from, to) => setD((x) => ({ ...x, variants: x.variants.map((v) => (v.color.trim() === from ? { ...v, color: to } : v)) }))}
+            onRemoveColor={(name) => setD((x) => ({ ...x, variants: x.variants.filter((v) => v.color.trim() !== name) }))}
+            onAddSizes={addSizesFor}
+          />
 
-          <Card title="Video">
-            <VideoField label="Product video (optional)" value={d.video} error={err('details.video')} onChange={(v) => set('video', v)} />
-            <p className="mt-3 text-xs text-stone">Shown in the description on the product page, so shoppers can see how the piece looks and moves. Upload a short clip from your computer and it plays on its own, muted, on a loop. Each product can have its own video; leave empty for none.</p>
+          <Card title={`Videos (${d.videos.length})`}>
+            <p className="mb-4 text-xs text-stone">Shown in the middle of the product page, under the photos, so shoppers can see how the piece looks and moves. Upload a short clip from your computer and it plays on its own, muted, on a loop; or paste a YouTube or Instagram link. Add as many as {MAX_PRODUCT_VIDEOS}.</p>
+            <div className="space-y-3">
+              {d.videos.map((v, i) => (
+                <div key={i} className="rounded-xl border border-ink/10 bg-white p-3">
+                  <VideoField label={`Video ${i + 1}`} value={v} error={err(`details.videos.${i}`)} onChange={(url) => set('videos', d.videos.map((x, j) => (j === i ? url : x)))}>
+                    <Btn size="sm" variant="ghost" disabled={i === 0} aria-label={`Move video ${i + 1} earlier`} onClick={() => set('videos', swap(d.videos, i, i - 1))}>
+                      ↑
+                    </Btn>
+                    <Btn size="sm" variant="ghost" disabled={i === d.videos.length - 1} aria-label={`Move video ${i + 1} later`} onClick={() => set('videos', swap(d.videos, i, i + 1))}>
+                      ↓
+                    </Btn>
+                    <Btn size="sm" variant="ghost" className="text-error" onClick={() => set('videos', d.videos.filter((_, j) => j !== i))}>
+                      Remove
+                    </Btn>
+                  </VideoField>
+                </div>
+              ))}
+            </div>
+            <Btn size="sm" variant="outline" className="mt-3" disabled={d.videos.length >= MAX_PRODUCT_VIDEOS} onClick={() => set('videos', [...d.videos, ''])}>
+              {d.videos.length ? '+ Add another video' : '+ Add a video'}
+            </Btn>
+            {err('details.videos') ? <p className="mt-2 text-xs text-error">{err('details.videos')}</p> : null}
           </Card>
 
           <Card title="Pricing">
@@ -399,33 +386,15 @@ export default function ProductEditor({ product, categories }: { product: Produc
             </div>
           </Card>
 
-          <Card title="Colours">
-            <div className="space-y-2">
-              {d.colors.map((c, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input type="color" value={c.hex} onChange={(e) => set('colors', d.colors.map((x, j) => (j === i ? { ...x, hex: e.target.value } : x)))} className="h-10 w-12 cursor-pointer rounded-lg border border-ink/15 bg-white p-1" aria-label="Swatch colour" />
-                  <input value={c.name} onChange={(e) => set('colors', d.colors.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Colour name, e.g. Ivory" className="h-10 min-w-0 flex-1 rounded-xl border border-ink/15 bg-white px-3 text-sm outline-none focus:border-ink/50" />
-                  <span className="hidden w-20 font-mono text-xs text-stone sm:inline">{c.hex}</span>
-                  <Btn size="sm" variant="ghost" className="text-error" onClick={() => set('colors', d.colors.filter((_, j) => j !== i))}>
-                    Remove
-                  </Btn>
-                </div>
-              ))}
-              <Btn size="sm" variant="outline" onClick={() => set('colors', [...d.colors, { name: '', hex: '#c9a35c' }])}>
-                Add colour
-              </Btn>
-              {Object.keys(fieldErrors).some((k) => k.startsWith('colors')) ? <p className="text-xs text-error">{Object.entries(fieldErrors).find(([k]) => k.startsWith('colors'))?.[1]}</p> : null}
-              <div className="border-t border-ink/10 pt-4">
-                <Input
-                  label="Same style in other colours (colour group)"
-                  value={d.colorGroup}
-                  error={fieldErrors['details.colorGroup']}
-                  onChange={(e) => set('colorGroup', e.target.value)}
-                  placeholder="e.g. half-zip-knit-jumper"
-                  hint="Give pieces that are the same style in different colours the same group name. Each one's product page then shows all their colours (the first colour above), and a tap opens that colour's piece."
-                />
-              </div>
-            </div>
+          <Card title="Same style in other colours (optional)">
+            <Input
+              label="Colour group"
+              value={d.colorGroup}
+              error={fieldErrors['details.colorGroup']}
+              onChange={(e) => set('colorGroup', e.target.value)}
+              placeholder="e.g. half-zip-knit-jumper"
+              hint="Only if each colour is its own product. Give those products the same group name and each product page shows the other colours, linking to them. For colours inside this one product, use “Add a colour” above instead."
+            />
           </Card>
 
           <Card
@@ -508,7 +477,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
               </table>
               <datalist id="variant-colours">
                 {d.colors.map((c) => (
-                  <option key={c.name} value={c.name} />
+                  <option key={c.key} value={c.name} />
                 ))}
               </datalist>
             </div>
@@ -618,7 +587,6 @@ export default function ProductEditor({ product, categories }: { product: Produc
           {isNew ? 'Create product' : 'Save changes'}
         </Btn>
       </div>
-      <MediaLibrary open={library} onClose={() => setLibrary(false)} onPick={(url) => set('images', [...d.images, { src: url, alt: d.title }])} />
     </>
   )
 }

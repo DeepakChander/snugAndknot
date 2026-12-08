@@ -2,6 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import FabricGallery from '@/components/product/FabricGallery'
 import ProductInfo from '@/components/product/ProductInfo'
+import ProductVideos from '@/components/product/ProductVideos'
+import { ProductColorProvider } from '@/components/product/ProductColor'
+import { productVideos } from '@/lib/video'
 import type { ColorSibling } from '@/types/commerce'
 import Reviews from '@/components/product/Reviews'
 import { RecentlyViewed, Related, StickyBuyBar } from '@/components/product/ProductExtras'
@@ -42,6 +45,9 @@ export default async function ProductPage({ params }: Props) {
     .filter((p) => p.id !== product.id && p.details.colorGroup === group && p.colors[0])
     .map((p) => ({ handle: p.handle, title: p.title, color: p.colors[0], available: p.variants.length === 0 || p.variants.some((v) => v.available) }))
 
+  // The colours the piece is sold in (its variants'), in order: choosing one shows its photos.
+  const colors = [...new Set(product.variants.map((v) => v.color).filter((c): c is string => !!c))]
+
   const structured = [
     productLd(product, summary, reviews, settings),
     // The same trail the page shows: department pages are the hubs a shopper comes through.
@@ -57,13 +63,16 @@ export default async function ProductPage({ params }: Props) {
     <>
       <JsonLd data={structured} />
       <section className="bg-ivory pb-20 pt-nav text-ink">
-        <div className="container-wide grid gap-8 pt-4 md:pt-8 lg:grid-cols-[1.65fr_1fr] lg:gap-12 xl:gap-16">
-          <FabricGallery images={product.images} title={product.title} />
-          <div id="buy-panel" className="self-start lg:sticky lg:top-[calc(var(--nav-offset)+1.5rem)]">
-            <ProductInfo product={product} summary={summary} siblings={siblings} />
+        <ProductColorProvider colors={colors}>
+          <div className="container-wide grid gap-8 pt-4 md:pt-8 lg:grid-cols-[1.65fr_1fr] lg:gap-12 xl:gap-16">
+            <FabricGallery images={product.images} title={product.title} />
+            <div id="buy-panel" className="self-start lg:sticky lg:top-[calc(var(--nav-offset)+1.5rem)]">
+              <ProductInfo product={product} summary={summary} siblings={siblings} />
+            </div>
           </div>
-        </div>
+        </ProductColorProvider>
       </section>
+      <ProductVideos videos={productVideos(product.details)} title={product.title} />
       <Reviews handle={product.handle} productTitle={product.title} initialReviews={reviews} initialSummary={summary} />
       <Related products={related} />
       <RecentlyViewed current={product.handle} />
