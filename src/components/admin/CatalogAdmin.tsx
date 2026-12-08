@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui-store'
 import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { Badge, Btn, Card, Empty, Input, PageHeader, Select, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { ImageField, uploadImage } from './ImagePicker'
+import { uploadVideo } from './VideoField'
 import { ApiError } from '@/lib/api'
 import { cn, formatDate } from '@/lib/format'
 import type { Category, CategoryDepartment, Collection, Coupon, StoreSettings } from '@/types/commerce'
@@ -534,42 +535,55 @@ export function MediaAdmin({ media }: { media: MediaItem[] }) {
   const addToast = useUIStore((s) => s.addToast)
   const file = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
   const [drag, setDrag] = useState(false)
 
+  /** Images and videos alike: each goes to the right upload. */
   async function upload(files: File[]) {
-    if (!files.length) return
+    const list = files.filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'))
+    if (!list.length) return addToast('Choose images (JPEG, PNG, WebP, AVIF, GIF) or videos (MP4, WebM, MOV).', 'error')
     setUploading(true)
     let ok = 0
-    for (const f of files) {
+    for (const f of list) {
       try {
-        await uploadImage(f)
+        if (f.type.startsWith('video/')) await uploadVideo(f, (p) => setProgress(`${f.name}: ${p}%`))
+        else await uploadImage(f)
         ok++
       } catch (err) {
         addToast(`${f.name}: ${err instanceof ApiError ? err.message : 'upload failed'}`, 'error')
       }
     }
     setUploading(false)
+    setProgress(null)
     if (ok) {
-      addToast(`${ok} image(s) uploaded.`)
+      addToast(`${ok} file${ok === 1 ? '' : 's'} uploaded.`)
       router.refresh()
     }
   }
 
   return (
     <>
-      <PageHeader title="Media" description="Images uploaded here are stored in your database and can be used for products, collections and categories. JPEG, PNG, WebP, AVIF or GIF up to 4 MB. Videos uploaded for the home page reels or a product also appear here." actions={<Btn loading={uploading} onClick={() => file.current?.click()}>Upload images</Btn>} />
-      <input ref={file} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif" className="hidden" onChange={(e) => (upload(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
+      <PageHeader
+        title="Media"
+        description="Images and videos uploaded here are stored in your database and can be used across the site: images for products, collections and categories; videos for the reels, the video wall and products. Images: JPEG, PNG, WebP, AVIF or GIF up to 4 MB. Videos: MP4, WebM or MOV up to 50 MB."
+        actions={
+          <Btn loading={uploading} onClick={() => file.current?.click()}>
+            Upload images or videos
+          </Btn>
+        }
+      />
+      <input ref={file} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => (upload(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
       <div
         onDragOver={(e) => (e.preventDefault(), setDrag(true))}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => {
           e.preventDefault()
           setDrag(false)
-          upload(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')))
+          upload(Array.from(e.dataTransfer.files))
         }}
         className={cn('mb-6 rounded-2xl border-2 border-dashed px-6 py-10 text-center text-sm text-stone transition-colors', drag ? 'border-burgundy bg-burgundy/5' : 'border-ink/15')}
       >
-        Drop images here to upload
+        {progress ? `Uploading ${progress}` : 'Drop images or videos here to upload'}
       </div>
       {media.length ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">

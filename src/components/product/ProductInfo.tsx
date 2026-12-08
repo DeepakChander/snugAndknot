@@ -17,7 +17,8 @@ import { WishlistButton } from '@/components/store/ProductCard'
 import { QtyStepper } from '@/components/chrome/CartDrawer'
 import { PackageIcon, ReturnIcon, RulerIcon, ShieldIcon, TruckIcon } from '@/components/kit/icons'
 import SizeGuideTable from './SizeGuideTable'
-import ProductVideo from './ProductVideo'
+import { useProductColor } from './ProductColor'
+import { photosForColor } from '@/lib/product-photos'
 import { api, ApiError } from '@/lib/api'
 import { cn, discountPercent } from '@/lib/format'
 import type { ColorSibling, Product, RatingSummary } from '@/types/commerce'
@@ -37,7 +38,11 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
   const remember = useRecentlyViewedStore((s) => s.addHandle)
 
   const colors = useMemo(() => Array.from(new Set(product.variants.map((v) => v.color).filter(Boolean))) as string[], [product.variants])
-  const [color, setColor] = useState<string | null>(colors[0] ?? null)
+  // Shared with the photos when the page provides it, so choosing a colour shows that colour's photos.
+  const shared = useProductColor()
+  const [ownColor, setOwnColor] = useState<string | null>(colors[0] ?? null)
+  const color = shared ? shared.color : ownColor
+  const setColor = shared ? shared.setColor : setOwnColor
   const sizes = useMemo(
     () =>
       product.variants
@@ -76,7 +81,7 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
       variantId: variant.id,
       handle: product.handle,
       title: product.title,
-      image: product.images[0]?.src ?? '',
+      image: photosForColor(product.images, variant.color, colors)[0]?.src ?? '',
       price: priced.price,
       size: variant.size,
       color: variant.color,
@@ -255,7 +260,6 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
 
       <div className="mt-8">
         <AccordionItem title="Description" defaultOpen>
-          <ProductVideo url={product.details.video} title={product.title} />
           <p>{product.description}</p>
         </AccordionItem>
         {product.details.fabric || product.details.fit || product.details.features?.length ? (

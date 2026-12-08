@@ -14,6 +14,11 @@ export interface ProductImage {
   alt: string
   width?: number
   height?: number
+  /**
+   * The colour this photo shows (a name from the product's colours). Choosing that colour on the
+   * product page shows its photos. Empty: the photo is shown for every colour.
+   */
+  color?: string
 }
 
 export interface ColorSwatch {
@@ -33,10 +38,12 @@ export interface ProductDetails {
    */
   colorGroup?: string
   /**
-   * A video of the piece (Admin → product → Video): one uploaded from the computer (/api/media/vid_…)
-   * or a link (.mp4/.webm/.mov file, YouTube, Instagram). Shown in the product page's description;
-   * an uploaded video or file plays on its own, muted and looping.
+   * Videos of the piece (Admin → product → Videos), in order: uploaded from the computer
+   * (/api/media/vid_…) or links (.mp4/.webm/.mov file, YouTube, Instagram). Shown centred under the
+   * photos on the product page; an uploaded video or file plays on its own, muted and looping.
    */
+  videos?: string[]
+  /** Older single video, from before a product could have several. Read with productVideos(). */
   video?: string
 }
 

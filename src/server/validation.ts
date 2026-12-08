@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { MAX_WALL_PRODUCTS, MAX_WALL_VIDEOS, WALL_DEPARTMENTS, detectVideo } from '@/lib/video'
+import { MAX_PRODUCT_VIDEOS, MAX_WALL_PRODUCTS, MAX_WALL_VIDEOS, WALL_DEPARTMENTS, detectVideo } from '@/lib/video'
 import { SHOWCASE_MAX } from '@/lib/showcase'
 import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
@@ -263,6 +263,11 @@ export const productSchema = z
           .refine((v) => v === '' || detectVideo(v) !== null, VIDEO_URL_HELP)
           .transform((v) => v || undefined)
           .optional(),
+        videos: z
+          .array(trimmed(500).refine((v) => v === '' || detectVideo(v) !== null, VIDEO_URL_HELP))
+          .max(MAX_PRODUCT_VIDEOS, `At most ${MAX_PRODUCT_VIDEOS} videos per product`)
+          .transform((list) => list.filter(Boolean))
+          .optional(),
       })
       .default({}),
     vendor: trimmed(80).default('Snug&Knot'),
@@ -274,8 +279,19 @@ export const productSchema = z
     compareAtPrice: money.nullable().default(null),
     prices: priceBookSchema,
     images: z
-      .array(z.object({ src: imageUrl.refine((v) => v.length > 0, 'Image URL is required'), alt: trimmed(300).default(''), width: z.number().int().positive().optional(), height: z.number().int().positive().optional() }))
-      .max(20)
+      .array(
+        z.object({
+          src: imageUrl.refine((v) => v.length > 0, 'Image URL is required'),
+          alt: trimmed(300).default(''),
+          width: z.number().int().positive().optional(),
+          height: z.number().int().positive().optional(),
+          // Which colour the photo shows; empty for every colour.
+          color: trimmed(60)
+            .transform((v) => v || undefined)
+            .optional(),
+        })
+      )
+      .max(40)
       .default([]),
     colors: z
       .array(z.object({ name: required(60, 'Colour name'), hex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Use a #RRGGBB colour') }))

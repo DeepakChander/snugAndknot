@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { useMoney } from '@/components/providers/SettingsProvider'
 import { Badge, Btn, Card, Empty, Input, PageHeader, Select, Textarea, Toggle, confirmAction } from './ui'
 import { ImageField } from './ImagePicker'
+import { VideoField } from './VideoField'
 import InstagramFrame from '@/components/kit/InstagramFrame'
 import { Counter, SaveBar, Section, useSection } from './SettingsAdmin'
 import { cn } from '@/lib/format'
@@ -158,14 +159,14 @@ function ItemEditor({
           <Preview source={source} poster={item.poster} />
         </div>
         <div className="min-w-0 space-y-4">
-          <Input
-            label="Video link"
+          <VideoField
+            label="Video"
             value={item.url}
             error={e('url')}
-            onChange={(ev) => onChange({ url: ev.target.value })}
-            placeholder="https://…/clip.mp4, a YouTube or Shorts link, or an Instagram reel"
-            className="font-mono text-xs"
-            hint="Paste an Instagram reel or post link (instagram.com/reel/…), a YouTube video or Short, or a video file (.mp4, .webm, .mov). Instagram shows its own cover and plays when opened; files and YouTube play muted on the page. The Instagram post must be public."
+            onChange={(url) => onChange({ url })}
+            preview={false}
+            inputClassName="font-mono text-xs"
+            placeholder="Upload from your computer, or paste an Instagram, YouTube or .mp4 link"
           />
           <Select label="Department" value={item.department ?? ''} error={e('department')} onChange={(ev) => onChange({ department: ev.target.value as VideoWallItem['department'] })} hint="Shown on that department's page and under its tab on the home page. None: only under All on the home page.">
             <option value="">None</option>
@@ -174,7 +175,7 @@ function ItemEditor({
             <option value="kids">Kids</option>
           </Select>
           <ImageField
-            label={source?.kind === 'youtube' ? 'Poster (optional: YouTube’s thumbnail is used otherwise)' : source?.kind === 'instagram' ? 'Poster (optional: Instagram’s own cover is used otherwise)' : 'Poster (shown until the video plays)'}
+            label={source?.kind === 'youtube' ? 'Poster (optional: YouTube’s thumbnail is used otherwise)' : source?.kind === 'instagram' ? 'Poster (optional: Instagram’s own cover is used otherwise)' : 'Poster (optional: shown until the video plays)'}
             aspect="aspect-[4/5]"
             value={item.poster}
             onChange={(v) => onChange({ poster: v })}
@@ -269,7 +270,7 @@ export function VideosAdmin({ initial, products }: { initial: VideoWallSettings;
           />
         ))}
         {!d.items.length ? (
-          <Empty title="No videos yet">Add a video and paste an Instagram reel link (or a YouTube or .mp4 link), then choose its department.</Empty>
+          <Empty title="No videos yet">Press Add video, then upload a video from your computer or paste an Instagram, YouTube or .mp4 link, and choose its department.</Empty>
         ) : null}
       </div>
       <SaveBar dirty={s.dirty} busy={s.busy} onSave={s.save} onReset={s.reset} />
