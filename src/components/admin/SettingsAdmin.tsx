@@ -14,6 +14,7 @@ import { heroCopy } from '@/lib/hero-copy'
 import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
 import { MAX_REELS } from '@/lib/reels'
 import { VideoField } from './VideoField'
+import { SizeGuideForm } from './SizeGuideAdmin'
 import { GST_STATES, financialYear, isValidGstin, normalizeGstin } from '@/lib/invoice'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
@@ -25,6 +26,7 @@ const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'images', label: 'Site images', blurb: 'Every photograph on the site pages, by page. Upload or pick one to replace it; remove it to go back to the original.' },
   { key: 'seo', label: 'Search & sharing', blurb: 'How the site appears in Google results and when a link is shared.' },
   { key: 'invoice', label: 'Invoices', blurb: 'GST tax invoices: issued and emailed to the customer as a PDF when you mark an order Confirmed.' },
+  { key: 'sizeGuide', label: 'Size guide', blurb: 'The size charts on product pages and the size guide page, how to measure, and the fit note.' },
 ]
 
 export function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
@@ -1113,6 +1115,7 @@ export function SettingsAdmin({ settings, tab, payments, collections = [], produ
         {current.key === 'images' ? <SiteImagesForm initial={settings.images} /> : null}
         {current.key === 'seo' ? <SeoForm initial={settings.seo} /> : null}
         {current.key === 'invoice' ? <InvoiceForm initial={settings.invoice} /> : null}
+        {current.key === 'sizeGuide' ? <SizeGuideForm initial={settings.sizeGuide} /> : null}
       </div>
     </>
   )

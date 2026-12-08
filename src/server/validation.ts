@@ -5,6 +5,7 @@ import { SHOWCASE_MAX } from '@/lib/showcase'
 import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
 import { isIndia, isValidGstin, normalizeGstin, normalizePin } from '@/lib/invoice'
+import { SIZE_LIMITS } from '@/lib/size-guide'
 
 const VIDEO_URL_HELP = 'Upload a video, or use an https:// link to an .mp4, .webm or .mov file, a YouTube video or Short, or an Instagram post or reel'
 
@@ -285,6 +286,12 @@ export const productSchema = z
           .optional(),
         hsn: trimmed(8)
           .refine((v) => v === '' || /^\d{4,8}$/.test(v), 'An HSN code is 4 to 8 digits')
+          .transform((v) => v || undefined)
+          .optional(),
+        sizeChart: z
+          .string()
+          .trim()
+          .max(40)
           .transform((v) => v || undefined)
           .optional(),
       })
@@ -715,6 +722,38 @@ export const settingsSchemas = {
   }),
   // One photograph per slot; '' keeps the built-in one.
   images: z.object(Object.fromEntries(SITE_IMAGE_KEYS.map((k) => [k, imageUrl.default('')]))),
+  sizeGuide: z
+    .object({
+      charts: z
+        .array(
+          z.object({
+            id: z.string().trim().regex(/^[a-z0-9-]{1,40}$/, 'Invalid chart id'),
+            name: required(60, 'Chart name'),
+            unit: z.enum(['in', 'cm']),
+            kind: z.enum(['garment', 'body']),
+            columns: z.array(required(24, 'Measurement name')).min(1, 'Add at least one measurement').max(SIZE_LIMITS.columns),
+            rows: z
+              .array(z.object({ size: required(12, 'Size'), values: z.array(z.string().trim().max(20, 'At most 20 characters')).max(SIZE_LIMITS.columns) }))
+              .min(1, 'Add at least one size')
+              .max(SIZE_LIMITS.rows),
+          })
+        )
+        .min(1, 'Keep at least one size chart')
+        .max(SIZE_LIMITS.charts),
+      howTo: z.array(z.object({ label: required(40, 'Measurement'), text: trimmed(400), image: imageUrl })).max(SIZE_LIMITS.howTo),
+      fitNote: trimmed(500),
+    })
+    .superRefine((v, ctx) => {
+      v.charts.forEach((c, i) => {
+        if (v.charts.findIndex((o) => o.id === c.id) !== i) ctx.addIssue({ code: 'custom', path: ['charts', i, 'name'], message: 'Two charts have the same id' })
+        const sizes = c.rows.map((r) => r.size.toLowerCase())
+        sizes.forEach((s, j) => {
+          if (sizes.indexOf(s) !== j) ctx.addIssue({ code: 'custom', path: ['charts', i, 'rows', j, 'size'], message: `${c.rows[j].size} is listed twice` })
+        })
+      })
+    })
+    // Each row keeps exactly one value per column.
+    .transform((v) => ({ ...v, charts: v.charts.map((c) => ({ ...c, rows: c.rows.map((r) => ({ ...r, values: c.columns.map((_, k) => r.values[k] ?? '') })) })) })),
   invoice: z
     .object({
       enabled: z.boolean(),

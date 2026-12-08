@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       user={user}
       counts={{ awaitingFulfilment: stats.awaitingFulfilment, pendingReviews: stats.pendingReviews, newMessages: stats.newMessages, pendingReturns: stats.pendingReturns }}
       database={{ kind: db.kind, persistent: db.persistent }}
-      settings={{ store: settings.store, commerce: settings.commerce, announcement: settings.announcement, homepage: settings.homepage, reviews: settings.reviews }}
+      settings={{ store: settings.store, commerce: settings.commerce, announcement: settings.announcement, homepage: settings.homepage, reviews: settings.reviews, sizeGuide: settings.sizeGuide }}
     >
       {children}
     </AdminShell>

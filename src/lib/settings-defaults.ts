@@ -95,7 +95,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     text: 'Real people, real rooms, the same knits you see here. Tag @snugandknot to be featured.',
     links: ['https://www.instagram.com/reel/DgkLrxTAbpr/', 'https://www.instagram.com/reel/DgNkG8EIAnT/'],
   },
-  // GST invoices stay off until the owner enters the business's registered details and switches them on.
   // On by default: invoices start by themselves once the business name, address and GSTIN are filled in.
   invoice: {
     enabled: true,
@@ -114,6 +113,32 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     lutArn: '',
     bank: '',
     declaration: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+  },
+  // The size guide shown on product pages and /size-guide; edited in Settings → Size guide.
+  sizeGuide: {
+    charts: [
+      {
+        id: 'knitwear',
+        name: 'Knitwear',
+        unit: 'in',
+        kind: 'body',
+        columns: ['Chest', 'Waist', 'Hips'],
+        rows: [
+          { size: 'XS', values: ['32–34', '24–26', '34–36'] },
+          { size: 'S', values: ['34–36', '26–28', '36–38'] },
+          { size: 'M', values: ['38–40', '30–32', '38–40'] },
+          { size: 'L', values: ['40–42', '32–34', '40–42'] },
+          { size: 'XL', values: ['42–44', '34–36', '42–44'] },
+          { size: 'XXL', values: ['44–46', '36–38', '44–46'] },
+        ],
+      },
+    ],
+    howTo: [
+      { label: 'Chest', text: 'Measure around the fullest part of your chest, keeping the tape level under your arms.', image: '' },
+      { label: 'Waist', text: 'Measure around your natural waistline, the narrowest part of your torso.', image: '' },
+      { label: 'Hips', text: 'Stand with feet together and measure around the fullest part of your hips.', image: '' },
+    ],
+    fitNote: 'Between sizes? Our cardigans have a relaxed cut — take your usual size, or size down for a closer fit. Knit tees are cut athletic; size up for a looser drape.',
   },
   // The home page video wall stays hidden until it is switched on with at least one playable clip.
   videos: {

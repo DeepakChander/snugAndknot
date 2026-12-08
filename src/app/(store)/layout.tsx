@@ -40,6 +40,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     announcement: settings.announcement,
     homepage: settings.homepage,
     reviews: settings.reviews,
+    sizeGuide: settings.sizeGuide,
     signInCodes: codesAvailable(),
     images: settings.images,
     gstRegistered: isValidGstin(settings.invoice.gstin),

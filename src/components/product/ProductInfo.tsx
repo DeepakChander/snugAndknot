@@ -322,7 +322,7 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
         </div>
         <div className="p-6">
           {summary.count > 0 ? <FitMeter fit={summary.fit} /> : null}
-          <SizeGuideTable highlight={variant?.size ?? null} />
+          <SizeGuideTable chartId={product.details.sizeChart} highlight={variant?.size ?? null} />
         </div>
       </Overlay>
     </div>
