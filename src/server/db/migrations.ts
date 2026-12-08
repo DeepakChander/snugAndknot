@@ -732,6 +732,29 @@ CREATE TABLE IF NOT EXISTS media_parts (
 );
 `,
   },
+  {
+    version: 25,
+    name: 'gst-invoices',
+    // GST tax invoices (2026-12-09). An order gets one when the admin confirms it (if invoices are
+    // switched on): its number (SK/26-27/1 …, unique, no gaps: each series counts in
+    // invoice_counters, inside the same transaction as the order update) and the invoice as issued
+    // (JSONB), so it never changes afterwards. A business buyer may give a GSTIN at checkout. The
+    // invoice email carries the PDF, made when it is sent (notifications.invoice_order_id).
+    sql: `
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_gstin TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_business TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS invoice_number TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS invoice_issued_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS invoice JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS orders_invoice_number_idx ON orders (invoice_number) WHERE invoice_number IS NOT NULL;
+CREATE TABLE IF NOT EXISTS invoice_counters (
+  series       TEXT PRIMARY KEY,
+  last_number  INTEGER NOT NULL CHECK (last_number > 0),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS invoice_order_id TEXT;
+`,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

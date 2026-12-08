@@ -61,6 +61,8 @@ export const POST = route(async (req) => {
       paymentMethod: input.paymentMethod,
       commerce: settings.commerce,
       currency: input.currency ?? null,
+      buyerGstin: input.business?.gstin || null,
+      buyerBusiness: input.business?.name || null,
     })
   } catch (err) {
     if (err instanceof CheckoutError) throw new HttpError(err.status, err.message)

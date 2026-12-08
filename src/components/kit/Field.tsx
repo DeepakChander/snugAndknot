@@ -89,31 +89,39 @@ export const TextArea = forwardRef<HTMLTextAreaElement, AreaProps>(function Text
   )
 })
 
-type SelectProps = ComponentPropsWithoutRef<'select'> & { label: string; error?: string; tone?: Tone }
+type SelectProps = ComponentPropsWithoutRef<'select'> & { label: string; error?: string; hint?: string; tone?: Tone }
 
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ label, error, tone = 'light', className, id, children, ...rest }, ref) {
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ label, error, hint, tone = 'light', className, id, children, ...rest }, ref) {
   const auto = useId()
   const inputId = id ?? auto
+  const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined
   return (
-    <div className={cn('relative', className)}>
-      <select
-        ref={ref}
-        id={inputId}
-        aria-invalid={!!error || undefined}
-        className={cn(box(tone, error), 'appearance-none pr-10 [&>option]:text-ink')}
-        {...rest}
-      >
-        {children}
-      </select>
-      <label htmlFor={inputId} className={cn('pointer-events-none absolute left-4 top-2.5 text-[0.7rem]', tone === 'light' ? 'text-stone' : 'text-taupe')}>
-        {label}
-      </label>
-      <svg className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 opacity-60" viewBox="0 0 12 12" aria-hidden>
-        <path d="M2 4.5 6 8l4-3.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      </svg>
+    <div className={className}>
+      <div className="relative">
+        <select
+          ref={ref}
+          id={inputId}
+          aria-invalid={!!error || undefined}
+          aria-describedby={describedBy}
+          className={cn(box(tone, error), 'appearance-none pr-10 [&>option]:text-ink')}
+          {...rest}
+        >
+          {children}
+        </select>
+        <label htmlFor={inputId} className={cn('pointer-events-none absolute left-4 top-2.5 text-[0.7rem]', tone === 'light' ? 'text-stone' : 'text-taupe')}>
+          {label}
+        </label>
+        <svg className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 opacity-60" viewBox="0 0 12 12" aria-hidden>
+          <path d="M2 4.5 6 8l4-3.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        </svg>
+      </div>
       {error ? (
-        <p role="alert" className={cn('mt-1.5 pl-1 text-xs', tone === 'light' ? 'text-error' : 'text-red-300')}>
+        <p id={`${inputId}-err`} role="alert" className={cn('mt-1.5 pl-1 text-xs', tone === 'light' ? 'text-error' : 'text-red-300')}>
           {error}
+        </p>
+      ) : hint ? (
+        <p id={`${inputId}-hint`} className={cn('mt-1.5 pl-1 text-xs', tone === 'light' ? 'text-stone' : 'text-taupe')}>
+          {hint}
         </p>
       ) : null}
     </div>

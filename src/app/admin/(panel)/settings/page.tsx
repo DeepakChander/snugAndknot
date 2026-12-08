@@ -10,7 +10,7 @@ import { currencies, productPriceIn } from '@/lib/currency'
 
 export const metadata = { title: 'Settings' }
 
-const KEYS: SettingsKey[] = ['store', 'commerce', 'announcement', 'reviews', 'homepage', 'images', 'seo']
+const KEYS: SettingsKey[] = ['store', 'commerce', 'announcement', 'reviews', 'homepage', 'images', 'seo', 'invoice']
 
 export default async function AdminSettings({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdminPage()

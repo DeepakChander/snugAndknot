@@ -10,19 +10,24 @@ import { useCartQuote } from '@/hooks/use-cart-quote'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useMoney, useSettings, useCurrency } from '@/components/providers/SettingsProvider'
 import { Button, ButtonLink } from '@/components/kit/Button'
-import { Field, Select, TextArea } from '@/components/kit/Field'
+import { Checkbox, Field, Select, TextArea } from '@/components/kit/Field'
 import { ShieldIcon, TruckIcon } from '@/components/kit/icons'
 import OrderSummary from './OrderSummary'
 import { api, ApiError } from '@/lib/api'
 import { cn } from '@/lib/format'
+import { GST_STATES, isIndia, isValidGstin, normalizeGstin, normalizePin, stateCodeFromName, statesFromPin } from '@/lib/invoice'
 import { payWithRazorpay, type CheckoutPayment } from '@/lib/razorpay-checkout'
 import type { Address, Order, PaymentMethod, ShippingMethod } from '@/types/commerce'
+
+const INDIAN_STATES = Object.values(GST_STATES).sort((a, b) => a.localeCompare(b))
+const pinStateNames = (pin: string) => statesFromPin(pin).map((c) => GST_STATES[c])
 
 const COUNTRIES = ['India', 'United States', 'Canada', 'United Kingdom', 'Ireland', 'Australia', 'New Zealand', 'Germany', 'France', 'Italy', 'Spain', 'Netherlands', 'Sweden', 'Denmark', 'Norway', 'Switzerland', 'Japan', 'Singapore', 'United Arab Emirates']
 const DRAFT_KEY = 'sk-checkout-draft'
 export const LAST_ORDER_KEY = 'sk-last-order'
 
-type Form = { email: string; notes: string; shippingMethod: ShippingMethod } & Address
+/** gstInvoice: a business buyer asks for a GST invoice with its GSTIN (orders in INR only). */
+type Form = { email: string; notes: string; shippingMethod: ShippingMethod; gstInvoice: boolean; businessName: string; gstin: string } & Address
 
 function Step({ n, title, children, aside }: { n: number; title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -64,8 +69,11 @@ export default function CheckoutView() {
     phone: '',
     notes: '',
     shippingMethod: 'standard',
+    gstInvoice: false,
+    businessName: '',
+    gstin: '',
   })
-  const { quote, loading, notices } = useCartQuote({ shippingMethod: form.shippingMethod })
+  const { quote, loading, notices } = useCartQuote({ shippingMethod: form.shippingMethod, country: form.country })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [placing, setPlacing] = useState(false)
@@ -74,6 +82,13 @@ export default function CheckoutView() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(online ? 'razorpay' : 'cod')
   const method: PaymentMethod = paymentMethod === 'razorpay' && online ? 'razorpay' : commerce.codEnabled ? 'cod' : 'razorpay'
   const restored = useRef(false)
+  const inIndia = isIndia(form.country)
+  // A business GST invoice: orders delivered in India, in rupees.
+  const gstOffered = cur.code === 'INR' && inIndia
+  // The state(s) the PIN code's area covers; more than one: the shopper is asked to check.
+  const pinStates = inIndia ? pinStateNames(form.postalCode) : []
+  const indianState = inIndia ? (GST_STATES[stateCodeFromName(form.state) ?? ''] ?? '') : ''
+  const business = gstOffered && form.gstInvoice
 
   // Restore a draft after a refresh; prefill from the signed-in account.
   useEffect(() => {
@@ -107,6 +122,24 @@ export default function CheckoutView() {
       })
   }
 
+  // An Indian PIN code fills in the state (the GST depends on it); the shopper can still change it.
+  const setPostal = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setForm((f) => {
+      if (!isIndia(f.country)) return { ...f, postalCode: value }
+      const names = pinStateNames(value)
+      const current = GST_STATES[stateCodeFromName(f.state) ?? ''] ?? ''
+      return { ...f, postalCode: value, state: names.length && !names.includes(current) ? names[0] : f.state }
+    })
+    if (errors.postalCode || errors.state)
+      setErrors((prev) => {
+        const rest = { ...prev }
+        delete rest.postalCode
+        delete rest.state
+        return rest
+      })
+  }
+
   function validate(): Record<string, string> {
     const e: Record<string, string> = {}
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Enter a valid email address'
@@ -120,9 +153,11 @@ export default function CheckoutView() {
     ] as const) {
       if (!form[k].trim()) e[k] = `${label} is required`
     }
+    if (inIndia && form.postalCode.trim() && !normalizePin(form.postalCode)) e.postalCode = 'Enter the 6-digit PIN code'
     // Cash on delivery needs a number the courier can call (the server checks the same).
     const digits = (form.phone ?? '').replace(/\D/g, '').length
     if (method === 'cod' && (digits < 8 || digits > 15)) e.phone = 'Add a mobile number: the courier needs it for cash on delivery'
+    if (business && !isValidGstin(form.gstin)) e.gstin = 'Check the GSTIN: 15 characters, as on your GST certificate'
     return e
   }
 
@@ -157,6 +192,7 @@ export default function CheckoutView() {
           notes: form.notes || null,
           paymentMethod: method,
           currency: cur.code,
+          business: business ? { name: form.businessName.trim(), gstin: normalizeGstin(form.gstin) } : null,
         },
       })
       let order = placed.order
@@ -183,7 +219,7 @@ export default function CheckoutView() {
         setFormError(err.message)
         if (err.fields) {
           const mapped: Record<string, string> = {}
-          for (const [k, msg] of Object.entries(err.fields)) mapped[k.replace(/^address\./, '')] = msg
+          for (const [k, msg] of Object.entries(err.fields)) mapped[k.replace(/^(address|business)\./, '')] = msg
           setErrors(mapped)
         }
       } else setFormError('Something went wrong. Your bag is safe — please try again.')
@@ -307,9 +343,50 @@ export default function CheckoutView() {
                 <Field id="co-line1" label="Address" autoComplete="address-line1" required className="sm:col-span-2" value={form.line1} onChange={set('line1')} error={errors.line1} />
                 <Field id="co-line2" label="Apartment, suite (optional)" autoComplete="address-line2" className="sm:col-span-2" value={form.line2 ?? ''} onChange={set('line2')} />
                 <Field id="co-city" label="City" autoComplete="address-level2" required value={form.city} onChange={set('city')} error={errors.city} />
-                <Field id="co-state" label="State / region" autoComplete="address-level1" required value={form.state} onChange={set('state')} error={errors.state} />
-                <Field id="co-postalCode" label="Postal code" autoComplete="postal-code" required value={form.postalCode} onChange={set('postalCode')} error={errors.postalCode} />
-                <Select id="co-country" label="Country" autoComplete="country-name" value={form.country} onChange={set('country')} error={errors.country}>
+                <Field
+                  id="co-postalCode"
+                  label={inIndia ? 'PIN code' : 'Postal code'}
+                  autoComplete="postal-code"
+                  inputMode={inIndia ? 'numeric' : undefined}
+                  maxLength={inIndia ? 7 : undefined}
+                  required
+                  value={form.postalCode}
+                  onChange={setPostal}
+                  error={errors.postalCode}
+                  hint={inIndia && !errors.postalCode ? 'Fills in your state.' : undefined}
+                />
+                {inIndia ? (
+                  <Select
+                    id="co-state"
+                    label="State"
+                    autoComplete="address-level1"
+                    value={indianState}
+                    onChange={set('state')}
+                    error={errors.state}
+                    hint={pinStates.length > 1 ? `This PIN code's area covers ${pinStates.join(' and ')}. Check your state.` : undefined}
+                  >
+                    <option value="">Select your state</option>
+                    {INDIAN_STATES.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Field id="co-state" label="State / region" autoComplete="address-level1" required value={form.state} onChange={set('state')} error={errors.state} />
+                )}
+                <Select
+                  id="co-country"
+                  label="Country"
+                  autoComplete="country-name"
+                  value={form.country}
+                  onChange={(e) => {
+                    const country = e.target.value
+                    // An Indian state left behind would print on a foreign address (and the reverse).
+                    setForm((f) => ({ ...f, country, state: isIndia(country) === isIndia(f.country) ? f.state : '' }))
+                  }}
+                  error={errors.country}
+                >
                   {Array.from(new Set([form.country, ...COUNTRIES])).map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -330,6 +407,28 @@ export default function CheckoutView() {
                   hint={method === 'cod' ? 'Needed for cash on delivery, with the country code if you are outside India.' : undefined}
                 />
               </div>
+              {gstOffered ? (
+                <div className="mt-6">
+                  <Checkbox label="I need a GST invoice for my business" checked={form.gstInvoice} onChange={(e) => setForm((f) => ({ ...f, gstInvoice: e.target.checked }))} />
+                  {form.gstInvoice ? (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <Field id="co-businessName" label="Business name (optional)" autoComplete="organization" maxLength={120} value={form.businessName} onChange={set('businessName')} hint="Printed as the buyer on the invoice." />
+                      <Field
+                        id="co-gstin"
+                        label="GSTIN"
+                        required
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        maxLength={20}
+                        value={form.gstin}
+                        onChange={set('gstin')}
+                        error={errors.gstin}
+                        hint="15 characters, e.g. 22AAAAA0000A1Z5. Your invoice is emailed when we confirm the order."
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </Step>
 
             <Step n={3} title="Shipping">

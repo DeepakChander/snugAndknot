@@ -14,6 +14,7 @@ import { heroCopy } from '@/lib/hero-copy'
 import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
 import { MAX_REELS } from '@/lib/reels'
 import { VideoField } from './VideoField'
+import { GST_STATES, financialYear, isValidGstin, normalizeGstin } from '@/lib/invoice'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
@@ -23,6 +24,7 @@ const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'homepage', label: 'Home page', blurb: 'The hero panels and words, which sections show, and the shop\'s short statement.' },
   { key: 'images', label: 'Site images', blurb: 'Every photograph on the site pages, by page. Upload or pick one to replace it; remove it to go back to the original.' },
   { key: 'seo', label: 'Search & sharing', blurb: 'How the site appears in Google results and when a link is shared.' },
+  { key: 'invoice', label: 'Invoices', blurb: 'GST tax invoices: issued and emailed to the customer as a PDF when you mark an order Confirmed.' },
 ]
 
 export function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
@@ -456,7 +458,7 @@ function CommerceForm({ initial, payments }: { initial: SiteSettings['commerce']
             <Input label="Express rate" type="number" min={0} step="0.01" value={d.expressShippingRate} error={s.err.expressShippingRate} onChange={(e) => set({ expressShippingRate: num(e.target.value) })} />
           </div>
         </Section>
-        <Section title="Tax" description="A single percentage applied to the discounted subtotal at checkout.">
+        <Section title="Extra tax added at checkout" description="Leave this at 0 for Indian GST: GST is already inside your prices and checkout shows it (Settings → Invoices). Anything above 0 is added on top of the discounted subtotal instead.">
           <Input label="Tax rate (%)" type="number" min={0} max={50} step="0.001" value={d.taxRate} error={s.err.taxRate} onChange={(e) => set({ taxRate: num(e.target.value) })} wrapClassName="max-w-xs" />
         </Section>
         <Section title="Delivery" description="Shown on product pages, at checkout, on the shipping page and in the FAQ. Leave it empty to say nothing about delivery time.">
@@ -907,6 +909,97 @@ function ReelsForm({ initial }: { initial: SiteSettings['reels'] }) {
   )
 }
 
+/**
+ * GST invoices: the registered business details printed on every invoice, the numbering, HSN and
+ * rates. Never shown on the storefront. Invoices start only once switched on here.
+ */
+function InvoiceForm({ initial }: { initial: SiteSettings['invoice'] }) {
+  const s = useSection('invoice', initial)
+  const d = s.draft
+  const set = (patch: Partial<SiteSettings['invoice']>) => s.setDraft({ ...d, ...patch })
+  const gstin = normalizeGstin(d.gstin)
+  const gstinOk = isValidGstin(gstin)
+  const gstState = gstinOk ? GST_STATES[gstin.slice(0, 2)] : ''
+  const series = `${d.prefix.trim().toUpperCase() || 'SK'}/${financialYear(new Date())}`
+  const missing = [!d.legalName.trim() && 'business name', !d.address.trim() && 'address', !gstinOk && 'GSTIN'].filter(Boolean) as string[]
+  return (
+    <>
+      <Card>
+        <Section
+          title="Issue invoices"
+          description="An order gets its invoice number and the customer gets the invoice as a PDF by email the moment you mark the order Confirmed (or Shipped or Delivered, if you skip a step). A cancelled order keeps its invoice, marked CANCELLED: issue a credit note for it in your accounts."
+        >
+          <Toggle
+            checked={d.enabled}
+            onChange={(v) => set({ enabled: v })}
+            label="Issue GST invoices"
+            description={
+              !d.enabled
+                ? 'Off: no invoices are issued.'
+                : missing.length
+                  ? `They start by themselves once you fill in the ${missing.join(', ')} below and save.`
+                  : 'On: every confirmed order gets its invoice.'
+            }
+          />
+        </Section>
+        <Section title="Your business" description="Exactly as on your GST registration. Printed at the top of every invoice.">
+          <Input label="Registered business name" value={d.legalName} error={s.err.legalName} onChange={(e) => set({ legalName: e.target.value })} placeholder="e.g. ABC Knitwear" />
+          <Textarea label="Registered address" rows={3} value={d.address} error={s.err.address} onChange={(e) => set({ address: e.target.value })} hint="One line per line, with the pin code." />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="GSTIN"
+              value={d.gstin}
+              error={s.err.gstin ?? (gstin && !gstinOk ? 'This GSTIN does not look right: check each character' : undefined)}
+              onChange={(e) => {
+                const v = normalizeGstin(e.target.value)
+                set({ gstin: v, state: isValidGstin(v) ? GST_STATES[v.slice(0, 2)] : d.state })
+              }}
+              className="font-mono uppercase"
+              hint={gstState ? `Registered in ${gstState} (code ${gstin.slice(0, 2)}).` : '15 characters.'}
+            />
+            <Input label="State" value={d.state} error={s.err.state} onChange={(e) => set({ state: e.target.value })} hint="Filled in from the GSTIN." />
+            <Input label="Phone on invoices" value={d.phone} error={s.err.phone} onChange={(e) => set({ phone: e.target.value })} />
+            <Input label="Email on invoices" type="email" value={d.email} error={s.err.email} onChange={(e) => set({ email: e.target.value })} />
+          </div>
+        </Section>
+        <Section title="Numbering" description="Invoice numbers run 1, 2, 3 … with no gaps and start again at 1 every April (the financial year).">
+          <Input label="Prefix" value={d.prefix} error={s.err.prefix} onChange={(e) => set({ prefix: e.target.value.toUpperCase() })} wrapClassName="max-w-xs" hint={`Invoices this year: ${series}/1, ${series}/2 …`} />
+        </Section>
+        <Section
+          title="HSN and GST rate"
+          description="Your prices in rupees include GST: it is taken out of each piece at its rate, and checkout shows it as “Includes GST”. Garments are 5% up to ₹2,500 a piece and 18% above (since 22 September 2025). A product can have its own HSN code (Products → the product → HSN code). If you add a tax at checkout instead (Checkout & shipping → Tax), that tax is shown."
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="Default HSN code" value={d.hsn} error={s.err.hsn} onChange={(e) => set({ hsn: e.target.value })} hint="6110: knitted jerseys, pullovers, cardigans." />
+            <Input label="GST rate (%)" type="number" min={0} max={40} step="0.01" value={d.gstRate} error={s.err.gstRate} onChange={(e) => set({ gstRate: Number(e.target.value) })} />
+            <Input label="Higher GST rate (%)" type="number" min={0} max={40} step="0.01" value={d.higherGstRate} error={s.err.higherGstRate} onChange={(e) => set({ higherGstRate: Number(e.target.value) })} hint="For pieces priced above the amount on the right. 0: one rate for everything." />
+            <Input label="Higher rate above (₹ per piece, without GST)" type="number" min={0} step="1" value={d.higherRateAbove} error={s.err.higherRateAbove} onChange={(e) => set({ higherRateAbove: Number(e.target.value) })} />
+          </div>
+        </Section>
+        <Section
+          title="Orders delivered outside India"
+          description="An export is zero-rated under GST. With a Letter of Undertaking (LUT, filed once a year on the GST portal as form RFD-11) no GST is charged and the invoice says so. Without one, IGST is paid and claimed back as a refund. Prices are not changed either way; the customer's own country may charge import duty or tax on delivery."
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select label="GST on exports" value={d.exportGst} error={s.err.exportGst} onChange={(e) => set({ exportGst: e.target.value === 'igst' ? 'igst' : 'lut' })}>
+              <option value="lut">No GST (LUT)</option>
+              <option value="igst">IGST paid</option>
+            </Select>
+            {d.exportGst === 'lut' ? (
+              <Input label="LUT reference (ARN)" value={d.lutArn} error={s.err.lutArn} onChange={(e) => set({ lutArn: e.target.value.toUpperCase() })} className="font-mono uppercase" hint="Printed on export invoices. Renew it every April." />
+            ) : null}
+          </div>
+        </Section>
+        <Section title="Bottom of the invoice" description="Bank details are optional (useful for business buyers paying by transfer).">
+          <Textarea label="Bank details" rows={3} value={d.bank} error={s.err.bank} onChange={(e) => set({ bank: e.target.value })} hint="One line per line, e.g. Bank, A/c No., IFSC, branch. Leave empty to leave them off." />
+          <Textarea label="Declaration" rows={2} value={d.declaration} error={s.err.declaration} onChange={(e) => set({ declaration: e.target.value })} />
+        </Section>
+      </Card>
+      <SaveBar dirty={s.dirty} busy={s.busy} onSave={s.save} onReset={s.reset} />
+    </>
+  )
+}
+
 /** Every site photograph, grouped by page. Empty: the built-in one (shown, with "Original"). */
 function SiteImagesForm({ initial }: { initial: SiteSettings['images'] }) {
   const s = useSection('images', initial)
@@ -1019,6 +1112,7 @@ export function SettingsAdmin({ settings, tab, payments, collections = [], produ
         ) : null}
         {current.key === 'images' ? <SiteImagesForm initial={settings.images} /> : null}
         {current.key === 'seo' ? <SeoForm initial={settings.seo} /> : null}
+        {current.key === 'invoice' ? <InvoiceForm initial={settings.invoice} /> : null}
       </div>
     </>
   )

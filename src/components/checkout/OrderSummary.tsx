@@ -129,6 +129,7 @@ export default function OrderSummary({ quote, loading, compact = false, children
           <dt className="text-base">Total</dt>
           <dd className="font-mono text-2xl tabular-nums">{money(quote?.total ?? 0)}</dd>
         </div>
+        {quote?.gst ? <GstLine gst={quote.gst} money={money} /> : null}
       </dl>
       {quote ? (
         <div className="mt-6">
@@ -136,6 +137,31 @@ export default function OrderSummary({ quote, loading, compact = false, children
         </div>
       ) : null}
       {children ? <div className="mt-8">{children}</div> : null}
+    </div>
+  )
+}
+
+/** The GST inside the total ("Includes GST 5%"), or that none is charged on an export. */
+function GstLine({ gst, money }: { gst: NonNullable<Quote['gst']>; money: (n: number) => string }) {
+  if (gst.mode === 'export-lut') {
+    return (
+      <div className="space-y-1 text-xs text-stone">
+        <div className="flex justify-between">
+          <dt>Indian GST</dt>
+          <dd>Not charged on exports</dd>
+        </div>
+        <p>Your country may charge import duty or tax, collected on delivery.</p>
+      </div>
+    )
+  }
+  const rates = gst.rates.map((r) => `${r.rate}%`).join(' + ')
+  return (
+    <div className="space-y-1 text-xs text-stone">
+      <div className="flex justify-between">
+        <dt>Includes GST{rates ? ` (${rates})` : ''}</dt>
+        <dd className="font-mono tabular-nums">{money(gst.tax)}</dd>
+      </div>
+      {gst.mode === 'export-igst' ? <p>Your country may charge import duty or tax, collected on delivery.</p> : null}
     </div>
   )
 }

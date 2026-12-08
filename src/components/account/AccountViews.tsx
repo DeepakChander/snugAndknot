@@ -174,6 +174,11 @@ export function OrderDetail({ order, returnWindowOpen, returns }: { order: Order
         </Panel>
       ) : null}
       <div className="flex flex-wrap gap-3">
+        {order.invoiceNumber ? (
+          <ButtonLink href={`/api/orders/${order.id}/invoice?view`} external variant="outline" aria-label={`GST invoice ${order.invoiceNumber} (PDF, opens in a new tab)`}>
+            GST invoice (PDF)
+          </ButtonLink>
+        ) : null}
         {returnWindowOpen ? (
           <ButtonLink href={`/account/returns/new?order=${order.id}`} variant="outline" arrow>
             Start a return

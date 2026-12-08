@@ -125,19 +125,21 @@ ${sections}${action}
  * a claim older than 10 minutes counts as abandoned (the instance died mid-send) and may be retaken.
  */
 async function deliver(id: string): Promise<void> {
-  const [row] = await query<{ to_email: string; subject: string; body_text: string; body_html: string; reply_to: string | null }>(
+  const [row] = await query<{ to_email: string; subject: string; body_text: string; body_html: string; reply_to: string | null; invoice_order_id: string | null }>(
     `UPDATE notifications SET status = 'sending', attempts = attempts + 1, claimed_at = now()
       WHERE id = $1 AND attempts < $2
         AND (status = 'pending'
           OR (status = 'failed' AND (next_attempt_at IS NULL OR next_attempt_at <= now()))
           OR (status = 'sending' AND claimed_at < now() - interval '10 minutes'))
-      RETURNING to_email, subject, body_text, body_html, reply_to`,
+      RETURNING to_email, subject, body_text, body_html, reply_to, invoice_order_id`,
     [id, MAX_ATTEMPTS]
   )
   if (!row) return
   let sent: boolean
   try {
-    sent = await sendMail({ to: row.to_email, subject: row.subject, text: row.body_text, html: row.body_html, replyTo: row.reply_to })
+    // The invoice PDF is made now, from the invoice as issued (it is never stored as a file).
+    const attachments = row.invoice_order_id && mailConfig() ? await invoiceAttachment(row.invoice_order_id) : undefined
+    sent = await sendMail({ to: row.to_email, subject: row.subject, text: row.body_text, html: row.body_html, replyTo: row.reply_to, attachments })
   } catch (err) {
     const message = String((err as Error)?.message ?? err).slice(0, 500)
     // Back off, so a short outage cannot use up every attempt: the next try waits 5 minutes, the last an hour.
@@ -166,6 +168,15 @@ async function deliver(id: string): Promise<void> {
       }
     }
   }
+}
+
+/** The order's invoice as a PDF attachment. Throws when it cannot be made, so the send is retried. */
+async function invoiceAttachment(orderId: string) {
+  const [{ getInvoice }, { renderInvoicePdf }, { invoiceFileName }] = await Promise.all([import('@/server/repo/orders'), import('@/server/invoice-pdf'), import('@/lib/invoice')])
+  const found = await getInvoice(orderId)
+  if (!found) throw new Error(`Order ${orderId} has no invoice to attach`)
+  const pdf = await renderInvoicePdf(found.invoice, { cancelled: found.cancelled })
+  return [{ filename: invoiceFileName(found.invoice.number), content: Buffer.from(pdf), contentType: 'application/pdf' }]
 }
 
 /** After each notice: retry what is due, close out rows that can no longer be sent, trim old ones. */
@@ -296,6 +307,8 @@ export interface CustomerMail {
   action?: { label: string; path: string }
   /** A small line at the bottom (e.g. why the email was sent). */
   footnote?: string
+  /** Attach this order's GST invoice as a PDF, made when the email is sent. */
+  invoiceOrderId?: string
 }
 
 export function renderCustomer(m: CustomerMail, storeName = 'Snug&Knot'): { subject: string; text: string; html: string } {
@@ -355,9 +368,9 @@ export async function notifyCustomer(m: CustomerMail): Promise<void> {
     const { subject, text, html } = renderCustomer(m, settings.store.name)
     const id = newId('ntf')
     await query(
-      `INSERT INTO notifications (id, type, subject, body_text, body_html, to_email, reply_to, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
-      [id, m.type, subject, text, html, to, settings.store.email?.trim() || null]
+      `INSERT INTO notifications (id, type, subject, body_text, body_html, to_email, reply_to, status, invoice_order_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
+      [id, m.type, subject, text, html, to, settings.store.email?.trim() || null, m.invoiceOrderId ?? null]
     )
     later(async () => {
       await deliver(id).catch((err) => console.error('[notify] deliver failed', id, err))

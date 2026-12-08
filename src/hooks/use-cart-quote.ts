@@ -10,8 +10,8 @@ import type { Quote, ShippingMethod } from '@/types/commerce'
  * Prices the bag on the server (debounced). Server prices win: local lines are updated
  * to match, sold-out lines are removed and quantities clamped to stock, with notices.
  */
-export function useCartQuote(opts: { enabled?: boolean; shippingMethod?: ShippingMethod; couponCode?: string | null } = {}) {
-  const { enabled = true, shippingMethod = 'standard' } = opts
+export function useCartQuote(opts: { enabled?: boolean; shippingMethod?: ShippingMethod; couponCode?: string | null; country?: string } = {}) {
+  const { enabled = true, shippingMethod = 'standard', country } = opts
   const items = useCartStore((s) => s.items)
   const storeCoupon = useCartStore((s) => s.couponCode)
   const couponCode = opts.couponCode === undefined ? storeCoupon : opts.couponCode
@@ -23,7 +23,8 @@ export function useCartQuote(opts: { enabled?: boolean; shippingMethod?: Shippin
   const [notices, setNotices] = useState<string[]>([])
   const seq = useRef(0)
 
-  const key = JSON.stringify([items.map((i) => [i.variantId, i.quantity]), couponCode, shippingMethod, currency])
+  // The delivery country decides how GST applies (inside India or an export).
+  const key = JSON.stringify([items.map((i) => [i.variantId, i.quantity]), couponCode, shippingMethod, currency, country ?? ''])
 
   useEffect(() => {
     if (!enabled) return
@@ -37,7 +38,7 @@ export function useCartQuote(opts: { enabled?: boolean; shippingMethod?: Shippin
     const t = setTimeout(async () => {
       try {
         const { quote: q } = await api<{ quote: Quote }>('/api/cart/quote', {
-          body: { lines: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })), couponCode, shippingMethod, currency },
+          body: { lines: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })), couponCode, shippingMethod, currency, country: country || undefined },
           signal: ctrl.signal,
         })
         if (id !== seq.current) return

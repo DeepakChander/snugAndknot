@@ -944,6 +944,35 @@ export const orderStatusToCustomer = safely('orderStatusToCustomer', async (befo
   }
 })
 
+/**
+ * The GST invoice, as a PDF attached to an email: sent when the order gets its invoice (on
+ * confirmation), and again when the admin asks to resend it.
+ */
+export const invoiceToCustomer = safely('invoiceToCustomer', async (order: Order) => {
+  if (!order.invoiceNumber) return
+  const m = await money(order.currency)
+  await notifyCustomer({
+    type: 'customer.invoice',
+    to: order.email,
+    subject: `Invoice ${order.invoiceNumber} for order ${order.orderNumber}`,
+    heading: 'Your invoice',
+    intro: `Hi ${firstName(order)}, your order ${order.orderNumber} is confirmed. Its GST invoice ${order.invoiceNumber} is attached as a PDF.`,
+    sections: [
+      {
+        fields: [
+          ['Invoice', order.invoiceNumber],
+          ['Order', order.orderNumber],
+          [order.paymentMethod === 'cod' ? 'To pay on delivery' : 'Total paid', m(order.total)],
+        ],
+      },
+      { text: 'You can download it again at any time from the order in your account.' },
+    ],
+    action: { label: 'View your order', path: `/account/orders/${order.id}` },
+    footnote: `Questions about this invoice? Reply to this email and mention ${order.invoiceNumber}.`,
+    invoiceOrderId: order.id,
+  })
+})
+
 /** A sign-in code, by email. The code is never put in the subject, so the email log does not show it. */
 export async function loginCodeToCustomer(email: string, code: string, minutes: number, isNew: boolean): Promise<void> {
   const { store } = await getSettings()
