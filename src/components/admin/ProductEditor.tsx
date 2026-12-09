@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { useUIStore } from '@/stores/ui-store'
-import { useCurrency, useMoney } from '@/components/providers/SettingsProvider'
+import { useCurrency, useMoney, useSettings } from '@/components/providers/SettingsProvider'
 import { currencySymbol } from '@/lib/currency'
 import { Badge, Btn, Card, Input, PageHeader, Select, STATUS_TONE, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { VideoField } from './VideoField'
@@ -35,6 +35,7 @@ interface Draft {
   videos: string[]
   /** HSN code for GST invoices; empty: the default in Settings → Invoices. */
   hsn: string
+  sizeChart: string
   fabric: string
   fit: string
   care: string
@@ -86,6 +87,7 @@ function toDraft(p: Product | null): Draft {
     colorGroup: p?.details.colorGroup ?? '',
     videos: p ? productVideos(p.details) : [],
     hsn: p?.details.hsn ?? '',
+    sizeChart: p?.details.sizeChart ?? '',
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -127,6 +129,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
   const money = useMoney()
   const { all } = useCurrency()
   const baseCur = all[0]
+  const charts = useSettings().sizeGuide?.charts ?? []
   const extra = all.slice(1)
   const addToast = useUIStore((s) => s.addToast)
   const { run, busy, fieldErrors } = useMutate()
@@ -159,6 +162,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
         sustainability: d.sustainability || undefined,
         colorGroup: d.colorGroup.trim() || undefined,
         hsn: d.hsn.trim() || undefined,
+        sizeChart: d.sizeChart || undefined,
         videos: d.videos.map((v) => v.trim()).filter(Boolean),
         // Replaced by `videos`; cleared so the older single video does not come back.
         video: undefined,
@@ -571,6 +575,15 @@ export default function ProductEditor({ product, categories }: { product: Produc
                 placeholder="Default from Settings → Invoices"
                 hint="Only if this piece needs a different code, e.g. 6109 for a cotton T-shirt."
               />
+              <Select label="Size chart" value={d.sizeChart} onChange={(e) => set('sizeChart', e.target.value)}>
+                <option value="">{charts[0] ? `${charts[0].name} (the first chart)` : 'The first chart'}</option>
+                {charts.slice(1).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+                {d.sizeChart && !charts.some((c) => c.id === d.sizeChart) ? <option value={d.sizeChart}>Removed chart (shows the first)</option> : null}
+              </Select>
             </div>
           </Card>
           <Card title="Search engines">

@@ -47,6 +47,8 @@ export interface ProductDetails {
   video?: string
   /** The HSN code printed on GST invoices for this piece. Empty: the default in Settings → Invoices. */
   hsn?: string
+  /** The size chart for this piece (Settings → Size guide). Empty or unknown: the first chart. */
+  sizeChart?: string
 }
 
 /** Another colour of the same style: a piece in the same colour group. */
@@ -592,6 +594,32 @@ export interface SiteSettings {
   images: SiteImages
   reels: ReelsSettings
   invoice: InvoiceSettings
+  sizeGuide: SizeGuideSettings
+}
+
+/** One size chart: a measurement per size, e.g. Chest, Length, Shoulder, Sleeve. */
+export interface SizeChart {
+  /** Stable id a product points at (details.sizeChart). */
+  id: string
+  /** Shown when there is more than one chart, e.g. "Men's knitwear". */
+  name: string
+  /** The unit the numbers are typed in; shoppers can switch to the other one. */
+  unit: 'in' | 'cm'
+  /** 'garment': measured on the piece. 'body': the shopper measures themself. */
+  kind: 'garment' | 'body'
+  /** Column headings after Size, e.g. ["Chest", "Length", "Shoulder", "Sleeve"]. */
+  columns: string[]
+  /** One row per size; values line up with the columns ("44", "32–34"). */
+  rows: { size: string; values: string[] }[]
+}
+
+export interface SizeGuideSettings {
+  /** The first chart is the default for products that pick none. */
+  charts: SizeChart[]
+  /** "How to measure": one step per measurement. Empty image: the built-in drawing for it, when there is one. */
+  howTo: { label: string; text: string; image: string }[]
+  /** Fit advice under the table. Empty: none. */
+  fitNote: string
 }
 
 /**

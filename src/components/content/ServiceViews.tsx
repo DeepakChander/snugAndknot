@@ -242,7 +242,7 @@ export function SizeGuideView() {
       <PageHero eyebrow="Fit" title="Size *guide*" intro="Body measurements for every size we make. Each product page adds fit notes and what other customers found." />
       <section className="bg-ivory pb-24 text-ink">
         <div className="container-wide grid gap-12 lg:grid-cols-[1.4fr_1fr]">
-          <SizeGuideTable />
+          <SizeGuideTable all />
           <div className="relative hidden aspect-[3/4] overflow-hidden lg:block">
             <Image src={photo} alt="" fill sizes="35vw" className="object-cover" unoptimized={photo.startsWith('/api/media/')} />
           </div>
