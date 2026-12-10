@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useMoney } from '@/components/providers/SettingsProvider'
@@ -7,7 +8,8 @@ import { Stars } from '@/components/kit/Stars'
 import { Badge, Btn, Card, Empty, Input, PageHeader, Select, STATUS_TONE, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { cn, formatDate, TIER_LABEL } from '@/lib/format'
 import type { ReviewSource, ReviewStatus } from '@/types/commerce'
-import { SOURCE_LABEL } from '@/lib/review-source'
+import { REVIEW_PHOTOS_MAX, SOURCE_LABEL } from '@/lib/review-source'
+import { PhotosField } from './ImagePicker'
 
 type AdminReview = {
   id: string
@@ -24,6 +26,7 @@ type AdminReview = {
   source: ReviewSource
   helpful: number
   adminReply: string | null
+  photos: string[]
   createdAt: string
 }
 
@@ -31,6 +34,8 @@ function ReviewCard({ r }: { r: AdminReview }) {
   const { run, busy } = useMutate()
   const [reply, setReply] = useState(r.adminReply ?? '')
   const [replying, setReplying] = useState(false)
+  const [photos, setPhotos] = useState(r.photos)
+  const [editingPhotos, setEditingPhotos] = useState(false)
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -51,9 +56,43 @@ function ReviewCard({ r }: { r: AdminReview }) {
             </a>
             {r.fit ? ` · fit: ${r.fit === 'true' ? 'true to size' : `runs ${r.fit}`}` : ''} · {r.helpful} helpful
           </p>
+          {r.photos.length && !editingPhotos ? (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Customer photos">
+              {r.photos.map((src, i) => (
+                <li key={src} className="relative h-20 w-16 overflow-hidden rounded-lg bg-parchment ring-1 ring-ink/10">
+                  <Image src={src} alt={`Photo ${i + 1} from ${r.author}`} fill sizes="64px" className="object-cover" unoptimized={src.startsWith('/api/media/')} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {r.adminReply && !replying ? <p className="mt-3 rounded-lg border-l-2 border-gold bg-gold/10 p-2 text-sm">Reply: {r.adminReply}</p> : null}
         </div>
       </div>
+      {editingPhotos ? (
+        <div className="mt-4 rounded-xl border border-ink/10 bg-white/60 p-4">
+          <PhotosField value={photos} onChange={setPhotos} max={REVIEW_PHOTOS_MAX} label="Customer photos" hint="Photos the customer took wearing the piece, with their agreement." />
+          <div className="mt-3 flex gap-2">
+            <Btn
+              size="sm"
+              loading={busy}
+              disabled={JSON.stringify(photos) === JSON.stringify(r.photos)}
+              onClick={async () => (await run('PATCH', `/api/admin/reviews/${r.id}`, { photos }, photos.length ? 'Photos saved.' : 'Photos removed.')) && setEditingPhotos(false)}
+            >
+              Save photos
+            </Btn>
+            <Btn
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setPhotos(r.photos)
+                setEditingPhotos(false)
+              }}
+            >
+              Cancel
+            </Btn>
+          </div>
+        </div>
+      ) : null}
       {replying ? (
         <div className="mt-4">
           <Textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="A public reply from the shop" />
@@ -81,6 +120,9 @@ function ReviewCard({ r }: { r: AdminReview }) {
         <Btn size="sm" variant="ghost" onClick={() => setReplying(true)}>
           {r.adminReply ? 'Edit reply' : 'Reply'}
         </Btn>
+        <Btn size="sm" variant="ghost" onClick={() => setEditingPhotos(true)}>
+          {r.photos.length ? `Photos (${r.photos.length})` : 'Add photos'}
+        </Btn>
         <Btn size="sm" variant="danger" className="ml-auto" loading={busy} onClick={() => confirmAction('Delete this review permanently?') && run('DELETE', `/api/admin/reviews/${r.id}`, undefined, 'Review deleted.')}>
           Delete
         </Btn>
@@ -98,10 +140,11 @@ const today = () => new Date().toISOString().slice(0, 10)
  */
 function AddReceivedReview({ products }: { products: { id: string; title: string }[] }) {
   const { run, busy, fieldErrors } = useMutate()
-  const blank = { productId: products[0]?.id ?? '', author: '', rating: 5, title: '', body: '', fit: '' as '' | 'small' | 'true' | 'large', source: 'whatsapp' as Exclude<ReviewSource, 'site'>, receivedOn: today(), consent: false }
+  const blank = { productId: products[0]?.id ?? '', author: '', rating: 5, title: '', body: '', fit: '' as '' | 'small' | 'true' | 'large', source: 'whatsapp' as Exclude<ReviewSource, 'site'>, receivedOn: today(), photos: [] as string[], consent: false }
   const [d, setD] = useState(blank)
   const [open, setOpen] = useState(false)
-  const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch })
+  // Functional, so a photo upload that finishes after more typing does not undo the typing.
+  const set = (patch: Partial<typeof d>) => setD((cur) => ({ ...cur, ...patch }))
   const save = async () => {
     const res = await run('POST', '/api/admin/reviews', { ...d, fit: d.fit || null, receivedOn: d.receivedOn || null }, 'Review added: it is live on the store')
     if (res) {
@@ -160,7 +203,19 @@ function AddReceivedReview({ products }: { products: { id: string; title: string
         </div>
         <Input label="Title (optional)" value={d.title} maxLength={120} error={fieldErrors.title} onChange={(e) => set({ title: e.target.value })} placeholder="Perfect fit" />
         <Textarea label="What they said" rows={4} value={d.body} error={fieldErrors.body} onChange={(e) => set({ body: e.target.value })} placeholder="Paste the customer's message" />
-        <Toggle checked={d.consent} onChange={(v) => set({ consent: v })} label="The customer agreed to have this shown on the store" description={fieldErrors.consent ?? 'Ask them first, for example in the same WhatsApp chat.'} />
+        <PhotosField
+          value={d.photos}
+          onChange={(photos) => set({ photos })}
+          max={REVIEW_PHOTOS_MAX}
+          label="Customer photos (optional)"
+          hint={fieldErrors.photos ?? 'Photos the customer took wearing the piece, for example the ones they sent on WhatsApp.'}
+        />
+        <Toggle
+          checked={d.consent}
+          onChange={(v) => set({ consent: v })}
+          label={d.photos.length ? 'The customer agreed to have this and their photos shown on the store' : 'The customer agreed to have this shown on the store'}
+          description={fieldErrors.consent ?? 'Ask them first, for example in the same WhatsApp chat.'}
+        />
         <div className="flex flex-wrap gap-2">
           <Btn onClick={save} loading={busy} disabled={!d.consent || !d.author.trim() || d.body.trim().length < 10}>
             Add the review
@@ -202,7 +257,7 @@ export function ReviewsAdmin({ reviews, moderation, products = [] }: { reviews: 
       {rows.length ? (
         <div className="space-y-3">
           {rows.map((r) => (
-            <ReviewCard key={r.id + r.status + (r.adminReply ?? '')} r={r} />
+            <ReviewCard key={r.id + r.status + (r.adminReply ?? '') + r.photos.join('|')} r={r} />
           ))}
         </div>
       ) : (

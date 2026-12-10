@@ -171,6 +171,8 @@ export interface Review {
   source: ReviewSource
   helpful: number
   adminReply: string | null
+  /** Photos of the customer wearing the piece, added by the admin with the review (image URLs). */
+  photos: string[]
   createdAt: string
 }
 
@@ -703,6 +705,8 @@ export interface ShowcaseReview {
   productHandle: string
   /** A real customer's words, entered by the admin: only these show on the live site. Unset: a placeholder to replace. */
   real?: boolean
+  /** Photos of the customer wearing the piece (image URLs). */
+  photos?: string[]
 }
 
 export type SettingsKey = keyof SiteSettings

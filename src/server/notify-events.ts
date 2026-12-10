@@ -420,7 +420,7 @@ export const reviewReceived = safely('reviewReceived', async (review: Review, by
     type: 'review.received',
     subject: `Review added from ${review.source} on ${p.title}`,
     intro: `${by} added ${review.author}'s ${review.rating}-star review, received via ${review.source}. It is live now.`,
-    sections: [{ fields: [['Piece', p.title], ['Rating', `${review.rating} / 5`], ['Source', review.source], ['Added by', by]] }, { title: review.title || 'Review', text: review.body }],
+    sections: [{ fields: [['Piece', p.title], ['Rating', `${review.rating} / 5`], ['Source', review.source], ['Photos', String(review.photos.length)], ['Added by', by]] }, { title: review.title || 'Review', text: review.body }],
     action: { label: 'See reviews', path: '/admin/reviews' },
   })
 })
@@ -443,6 +443,16 @@ export const reviewUpdated = safely('reviewUpdated', async (before: Review, afte
       subject: `Reply ${after.adminReply ? 'posted' : 'removed'} on a review of ${p.title}`,
       intro: after.adminReply ? 'A public reply now shows under this review.' : 'The public reply was removed.',
       sections: [{ fields: [['Piece', p.title], ['Review by', after.author], ['Changed by', by]] }, { title: 'Reply', text: after.adminReply || '(removed)' }],
+      action: { label: 'See reviews', path: '/admin/reviews' },
+    })
+  }
+  if (JSON.stringify(before.photos) !== JSON.stringify(after.photos)) {
+    await notify({
+      type: 'review.photos',
+      subject: `Photos changed on a review of ${p.title}`,
+      intro: `${after.author}'s review now shows ${after.photos.length} photo${after.photos.length === 1 ? '' : 's'}.`,
+      tags: [`${before.photos.length} → ${after.photos.length}`],
+      sections: [{ fields: [['Piece', p.title], ['Review by', after.author], ['Changed by', by]] }],
       action: { label: 'See reviews', path: '/admin/reviews' },
     })
   }

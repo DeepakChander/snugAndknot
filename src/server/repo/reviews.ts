@@ -17,8 +17,22 @@ function mapReview(r: Row): Review {
     source: ((r.source as ReviewSource | undefined) ?? 'site'),
     helpful: Math.trunc(num(r.helpful)),
     adminReply: r.admin_reply ?? null,
+    photos: photosOf(r.photos),
     createdAt: iso(r.created_at),
   }
+}
+
+/** The photos column as a list of URLs (JSONB comes back parsed; a string is parsed here to be safe). */
+function photosOf(v: unknown): string[] {
+  let list = v
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list)
+    } catch {
+      return []
+    }
+  }
+  return Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string' && s !== '') : []
 }
 
 export async function listApprovedReviews(productId: string): Promise<Review[]> {
@@ -103,11 +117,12 @@ export async function createReceivedReview(input: {
   fit: ReviewFit | null
   source: Exclude<ReviewSource, 'site'>
   receivedOn: string | null
+  photos: string[]
 }): Promise<Review> {
   const rows = await query(
-    `INSERT INTO reviews (id, product_id, user_id, author, rating, title, body, fit, verified, status, source, created_at)
-     VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, false, 'approved', $8, coalesce(($9::date + time '12:00') AT TIME ZONE 'UTC', now())) RETURNING *`,
-    [newId('rev'), input.productId, input.author, input.rating, input.title, input.body, input.fit, input.source, input.receivedOn]
+    `INSERT INTO reviews (id, product_id, user_id, author, rating, title, body, fit, verified, status, source, created_at, photos)
+     VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, false, 'approved', $8, coalesce(($9::date + time '12:00') AT TIME ZONE 'UTC', now()), $10::jsonb) RETURNING *`,
+    [newId('rev'), input.productId, input.author, input.rating, input.title, input.body, input.fit, input.source, input.receivedOn, JSON.stringify(input.photos)]
   )
   return mapReview(rows[0])
 }
@@ -173,15 +188,16 @@ export async function getReviewById(id: string): Promise<Review | null> {
 
 export async function updateReviewAdmin(
   id: string,
-  patch: { status?: ReviewStatus; adminReply?: string | null }
+  patch: { status?: ReviewStatus; adminReply?: string | null; photos?: string[] }
 ): Promise<Review | null> {
   const rows = await query(
     `UPDATE reviews SET
         status = coalesce($2, status),
         admin_reply = CASE WHEN $3::boolean THEN $4 ELSE admin_reply END,
+        photos = CASE WHEN $5::boolean THEN $6::jsonb ELSE photos END,
         updated_at = now()
       WHERE id = $1 RETURNING *`,
-    [id, patch.status ?? null, patch.adminReply !== undefined, patch.adminReply ?? null]
+    [id, patch.status ?? null, patch.adminReply !== undefined, patch.adminReply ?? null, patch.photos !== undefined, JSON.stringify(patch.photos ?? [])]
   )
   return rows[0] ? mapReview(rows[0]) : null
 }

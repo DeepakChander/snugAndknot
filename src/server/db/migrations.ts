@@ -755,6 +755,18 @@ CREATE TABLE IF NOT EXISTS invoice_counters (
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS invoice_order_id TEXT;
 `,
   },
+  {
+    version: 26,
+    name: 'review-photos',
+    // Photos with a review (2026-12-10): the pictures a customer took wearing the piece, added by
+    // the admin with the review's words (Admin → Reviews) and shown under them. A JSON array of
+    // image URLs (uploads are /api/media/…), at most four.
+    sql: `
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE reviews DROP CONSTRAINT IF EXISTS reviews_photos_check;
+ALTER TABLE reviews ADD CONSTRAINT reviews_photos_check CHECK (CASE WHEN jsonb_typeof(photos) = 'array' THEN jsonb_array_length(photos) <= 4 ELSE false END);
+`,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version
