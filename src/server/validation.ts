@@ -6,6 +6,7 @@ import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
 import { isIndia, isValidGstin, normalizeGstin, normalizePin } from '@/lib/invoice'
 import { SIZE_LIMITS } from '@/lib/size-guide'
+import { REVIEW_PHOTOS_MAX } from '@/lib/review-source'
 
 const VIDEO_URL_HELP = 'Upload a video, or use an https:// link to an .mp4, .webm or .mov file, a YouTube video or Short, or an Instagram post or reel'
 
@@ -460,6 +461,12 @@ export const orderPatchSchema = z.object({
   adminNotes: trimmed(2000).nullable().optional(),
 })
 
+/** Photos with a review: uploaded images (or site paths), at most REVIEW_PHOTOS_MAX, each once. */
+const reviewPhotos = z
+  .array(imageUrl.refine((v) => v !== '', 'Add the photo'))
+  .max(REVIEW_PHOTOS_MAX, `At most ${REVIEW_PHOTOS_MAX} photos`)
+  .transform((list) => [...new Set(list)])
+
 /** A review the owner received off the site (Admin → Reviews → Add a review you received). */
 export const receivedReviewSchema = z.object({
   productId: required(120, 'Piece'),
@@ -476,13 +483,15 @@ export const receivedReviewSchema = z.object({
     .refine((d) => !Number.isNaN(Date.parse(d)) && Date.parse(d) <= Date.now(), 'The date cannot be in the future')
     .nullable()
     .default(null),
-  // Showing a customer's words needs their agreement.
+  photos: reviewPhotos.default([]),
+  // Showing a customer's words (and photos) needs their agreement.
   consent: z.literal(true, { message: 'Confirm the customer agreed to have this shown' }),
 })
 
 export const reviewPatchSchema = z.object({
   status: z.enum(['pending', 'approved', 'rejected']).optional(),
   adminReply: trimmed(2000).nullable().optional(),
+  photos: reviewPhotos.optional(),
 })
 
 export const customerPatchSchema = z.object({
@@ -715,6 +724,7 @@ export const settingsSchemas = {
           productHandle: z.string().trim().max(120),
           // Ticked by the admin once this is a real customer's words: only those show on the live site.
           real: z.boolean().optional(),
+          photos: reviewPhotos.optional(),
         })
       )
       .max(SHOWCASE_MAX, `Up to ${SHOWCASE_MAX} sample reviews`)

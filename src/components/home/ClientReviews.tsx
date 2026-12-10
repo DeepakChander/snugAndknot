@@ -3,6 +3,7 @@ import { Stars } from '@/components/kit/Stars'
 import Reveal from '@/components/motion/Reveal'
 import { cn, formatDate } from '@/lib/format'
 import { SOURCE_LABEL } from '@/lib/review-source'
+import ReviewPhotos from '@/components/product/ReviewPhotos'
 import type { ReviewSource } from '@/types/commerce'
 
 export interface HomeReview {
@@ -13,6 +14,8 @@ export interface HomeReview {
   body: string
   verified: boolean
   source?: ReviewSource
+  /** The customer's photos of themselves wearing the piece. */
+  photos?: string[]
   createdAt: string
   productTitle: string
   productHandle: string
@@ -49,6 +52,7 @@ function Card({ r, copy = false, className }: { r: HomeReview; copy?: boolean; c
       </div>
       {r.title ? <h3 className="mt-3 text-[1.02rem] font-medium leading-snug">{r.title}</h3> : null}
       <p className="mt-2 line-clamp-5 flex-1 text-[0.9rem] leading-relaxed text-ink/70">{r.body}</p>
+      {r.photos?.length ? <ReviewPhotos photos={r.photos.slice(0, 4)} author={r.author} size="sm" hidden={copy} className="mt-4" /> : null}
       <div className="mt-6 flex items-center gap-3 border-t border-ink/[0.07] pt-4">
         <span aria-hidden className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[0.74rem] font-semibold tracking-wide text-ink', avatarOf(r.author))}>
           {initialsOf(r.author)}

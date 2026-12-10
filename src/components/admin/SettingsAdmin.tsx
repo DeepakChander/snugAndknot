@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Btn, Card, Input, PageHeader, Select, Textarea, Toggle, useMutate } from './ui'
-import { ImageField } from './ImagePicker'
+import { ImageField, PhotosField } from './ImagePicker'
 import { cn } from '@/lib/format'
 import { currencySymbol } from '@/lib/currency'
 import { converter, type Rounding } from '@/lib/currency-convert'
 import type { CurrencySettings, HeroSlide, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
 import { SHOWCASE_MAX } from '@/lib/showcase'
+import { REVIEW_PHOTOS_MAX } from '@/lib/review-source'
 import { heroCopy } from '@/lib/hero-copy'
 import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
 import { MAX_REELS } from '@/lib/reels'
@@ -796,7 +797,7 @@ function ShowcaseForm({ initial, products }: { initial: SiteSettings['showcase']
 function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: ShowcaseReview[]; products: { handle: string; title: string }[]; onSave: (r: ShowcaseReview[]) => void; busy: boolean }) {
   const [rows, setRows] = useState(initial)
   const dirty = JSON.stringify(rows) !== JSON.stringify(initial)
-  const set = (i: number, patch: Partial<ShowcaseReview>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  const set = (i: number, patch: Partial<ShowcaseReview>) => setRows((cur) => cur.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const add = () => setRows([...rows, { id: `sample-${Date.now().toString(36)}`, author: '', rating: 5, title: '', body: '', daysAgo: 7, productHandle: products[0]?.handle ?? '' }])
   const invalid = rows.some((r) => !r.author.trim() || r.body.trim().length < 10)
   return (
@@ -830,6 +831,7 @@ function SampleReviewsEditor({ initial, products, onSave, busy }: { initial: Sho
             </div>
             <Input label="Title (optional)" value={r.title} maxLength={120} onChange={(e) => set(i, { title: e.target.value })} />
             <Textarea label="Review" rows={2} value={r.body} maxLength={600} onChange={(e) => set(i, { body: e.target.value })} />
+            <PhotosField value={r.photos ?? []} onChange={(photos) => set(i, { photos })} max={REVIEW_PHOTOS_MAX} label="Customer photos (optional)" hint="Photos the customer took wearing the piece, with their agreement." />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Toggle checked={!!r.real} onChange={(v) => set(i, { real: v })} label="A real customer's review" description={r.real ? 'Shows on the live site.' : 'Placeholder: hidden from the live site.'} />
               <Btn size="sm" variant="ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>

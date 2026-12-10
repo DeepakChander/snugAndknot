@@ -9,6 +9,7 @@ import { Field, TextArea } from '@/components/kit/Field'
 import { StarInput, Stars } from '@/components/kit/Stars'
 import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { FitMeter } from './ProductInfo'
+import ReviewPhotos from './ReviewPhotos'
 import { api, ApiError } from '@/lib/api'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { cn, formatDate } from '@/lib/format'
@@ -163,6 +164,7 @@ export default function Reviews({
                         </div>
                         {r.title ? <h3 className="mt-4 text-[1.05rem] font-medium">{r.title}</h3> : null}
                         <p className="mt-3 max-w-prose leading-relaxed text-stone">{r.body}</p>
+                        {r.photos?.length ? <ReviewPhotos photos={r.photos} author={r.author} className="mt-4" /> : null}
                         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                           <span className="font-medium">{r.author}</span>
                           {r.verified ? <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs text-success">Verified buyer</span> : null}

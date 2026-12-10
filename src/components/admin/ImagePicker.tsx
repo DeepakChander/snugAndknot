@@ -159,3 +159,75 @@ export function ImageField({ value, onChange, label = 'Image', aspect = 'aspect-
     </div>
   )
 }
+
+/**
+ * Several photos (a review's customer photos): thumbnails in order, each with a remove button, then
+ * upload one or more at once or pick from the library, up to `max`.
+ */
+export function PhotosField({ value, onChange, max, label = 'Photos', hint }: { value: string[]; onChange: (urls: string[]) => void; max: number; label?: string; hint?: string }) {
+  const file = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [library, setLibrary] = useState(false)
+  const addToast = useUIStore((s) => s.addToast)
+  const room = max - value.length
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-medium text-ink/70">{label}</p>
+      <div className="flex flex-wrap gap-3">
+        {value.map((src, i) => (
+          <div key={src} className="relative h-28 w-24 overflow-hidden rounded-xl bg-parchment ring-1 ring-ink/10">
+            <Image src={src} alt={`Photo ${i + 1}`} fill sizes="96px" className="object-cover" unoptimized={src.startsWith('/api/media/')} />
+            <button
+              type="button"
+              onClick={() => onChange(value.filter((_, j) => j !== i))}
+              aria-label={`Remove photo ${i + 1}`}
+              className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-ink/80 text-sm leading-none text-ivory hover:bg-burgundy"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        {room > 0 ? (
+          <div className="flex h-28 flex-col justify-center gap-2">
+            <Btn size="sm" variant="outline" loading={busy} onClick={() => file.current?.click()}>
+              {value.length ? 'Add more' : 'Upload photos'}
+            </Btn>
+            <Btn size="sm" variant="ghost" onClick={() => setLibrary(true)}>
+              From library
+            </Btn>
+          </div>
+        ) : null}
+      </div>
+      <p className="mt-1.5 text-xs text-stone">
+        {hint ? `${hint} ` : ''}
+        {value.length} of {max}. JPG, PNG or WebP, 4 MB each at most.
+      </p>
+      <input
+        ref={file}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+        className="hidden"
+        onChange={async (e) => {
+          const picked = Array.from(e.target.files ?? [])
+          e.target.value = ''
+          if (!picked.length) return
+          const files = picked.slice(0, room)
+          if (picked.length > room) addToast(`Only ${room} more photo${room === 1 ? '' : 's'} fit${room === 1 ? 's' : ''}: the first ${room} were added.`, 'error')
+          setBusy(true)
+          const added: string[] = []
+          try {
+            for (const f of files) added.push(await uploadImage(f))
+            addToast(added.length === 1 ? 'Photo uploaded.' : `${added.length} photos uploaded.`)
+          } catch (err) {
+            addToast(err instanceof ApiError ? err.message : 'Upload failed.', 'error')
+          } finally {
+            if (added.length) onChange([...value, ...added].slice(0, max))
+            setBusy(false)
+          }
+        }}
+      />
+      <MediaLibrary open={library} onClose={() => setLibrary(false)} onPick={(url) => !value.includes(url) && value.length < max && onChange([...value, url])} />
+    </div>
+  )
+}
