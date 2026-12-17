@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui-store'
 import { Button } from '@/components/kit/Button'
 import { LogoutIcon } from '@/components/kit/icons'
 import { cn, TIER_LABEL } from '@/lib/format'
+import imageLoader from '@/lib/image-loader'
 import type { PublicUser } from '@/types/commerce'
 
 const NAV = [
@@ -92,7 +93,7 @@ export function AccountGate() {
         </div>
         <div className="relative hidden aspect-[4/5] overflow-hidden md:block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/_next/image?url=%2Fimages%2Fproducts%2Fwomen%2Fterracotta-textured-cardigan-2.jpg&w=1080&q=75" alt="" className="h-full w-full object-cover" />
+          <img src={imageLoader({ src: '/images/products/women/terracotta-textured-cardigan-2.jpg', width: 1200 })} alt="" className="h-full w-full object-cover" />
         </div>
       </div>
     </div>

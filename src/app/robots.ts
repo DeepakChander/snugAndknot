@@ -11,8 +11,8 @@ const PRIVATE = ['/admin', '/api/', '/search']
 export default function robots(): MetadataRoute.Robots {
   if (!INDEXABLE) return { rules: [{ userAgent: '*', disallow: '/' }] }
   return {
-    // Uploaded product photos are served from /api/media/, so that one API path stays crawlable.
-    rules: [{ userAgent: '*', allow: ['/', '/api/media/'], disallow: PRIVATE }],
+    // Pictures are served from /api/media/ (uploads) and /api/picture, so those stay crawlable.
+    rules: [{ userAgent: '*', allow: ['/', '/api/media/', '/api/picture'], disallow: PRIVATE }],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   }

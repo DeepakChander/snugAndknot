@@ -1,3 +1,4 @@
+import { shrunkUpload } from '@/server/images'
 import { listMedia, MEDIA_MAX_BYTES, MEDIA_TYPES, saveMedia } from '@/server/repo/misc'
 import { guardWrite, HttpError, ok, requireAdmin, route } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
@@ -47,7 +48,8 @@ export const POST = route(async (req) => {
     await uploadRejected(file.name || 'upload', file.type, 'its contents do not match the image type it claims to be.', admin.email)
     throw new HttpError(415, 'That file is not a valid image of the type it claims to be.')
   }
-  const id = await saveMedia(file.name || 'upload', file.type, data)
-  await catalogChanged('Image', 'created', file.name || 'upload', admin.email, [['Type', file.type], ['Size', `${Math.round(file.size / 1024)} KB`], ['URL', `/api/media/${id}`]], '/admin/media')
+  const { data: stored, mime } = (await shrunkUpload(data)) ?? { data, mime: file.type }
+  const id = await saveMedia(file.name || 'upload', mime, stored)
+  await catalogChanged('Image', 'created', file.name || 'upload', admin.email, [['Type', mime], ['Size', `${Math.round(stored.length / 1024)} KB`], ['URL', `/api/media/${id}`]], '/admin/media')
   return ok({ id, url: `/api/media/${id}` }, { status: 201 })
 })

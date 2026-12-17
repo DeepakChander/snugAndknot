@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { absoluteUrl, SITE_URL } from '@/lib/site'
 import { DEFAULT_SETTINGS } from '@/lib/settings-defaults'
 import { plain } from '@/lib/accent'
+import imageLoader from '@/lib/image-loader'
 import type { FaqGroup } from '@/lib/faq'
 import type { JournalPost } from '@/lib/journal'
 import type { Product, RatingSummary, Review, SiteSettings } from '@/types/commerce'
@@ -23,11 +24,11 @@ export function shareImages({ store, seo }: Pick<SiteSettings, 'store' | 'seo'>)
 }
 
 /**
- * A photograph for link previews, served 1200px wide by the image optimiser: the originals are
+ * A photograph for link previews, served 1200px wide as a JPEG: the originals are
  * several megabytes, over what X, LinkedIn and Facebook accept. Uploaded media is passed through.
  */
 export function socialImage(src: string, alt: string): ShareImage {
-  return src.startsWith('/images/') ? { url: absoluteUrl(`/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`), alt } : { url: src, alt }
+  return /^\/images\/.+\.(jpe?g|png|webp|avif)$/i.test(src) ? { url: absoluteUrl(`${imageLoader({ src, width: 1200 })}&f=jpg`), alt } : { url: src, alt }
 }
 
 /**
