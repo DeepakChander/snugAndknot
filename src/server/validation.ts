@@ -40,7 +40,7 @@ const handle = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens')
 /** A path on this site: "/x", but not "//host" or "/\\host" (browsers treat both as another site). */
 const isLocalPath = (v: string) => /^\/(?![\/\\])[^\s\\]*$/.test(v)
-/** Photo hosts the image optimiser is configured for (next.config.ts → images.remotePatterns). */
+/** Outside photo hosts the shop can show and resize (src/lib/image-loader.ts). */
 const IMAGE_HOSTS = ['images.unsplash.com', 'images.pexels.com']
 const isAllowedImageUrl = (v: string) => {
   try {

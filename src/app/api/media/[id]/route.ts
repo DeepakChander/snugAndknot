@@ -1,3 +1,4 @@
+import { askedWidth, resized } from '@/server/images'
 import { getMedia, getVideoMeta, getVideoPart, partLength, type VideoMeta } from '@/server/repo/misc'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -15,12 +16,17 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!/^img_[a-f0-9]{20}$/.test(id)) return new Response('Not found', { status: 404 })
   const media = await getMedia(id)
   if (!media) return new Response('Not found', { status: 404 })
-  return new Response(new Uint8Array(media.data), {
+  // ?w=640 asks for a smaller copy (src/lib/image-loader.ts). If it cannot be made, the original is
+  // sent, kept for a day only so that a passing fault does not stick.
+  const width = askedWidth(new URL(req.url).searchParams.get('w'))
+  const small = width ? await resized(media.data, width) : null
+  const { data, mime } = small ?? media
+  return new Response(new Uint8Array(data), {
     headers: {
-      'Content-Type': media.mime,
-      'Content-Length': String(media.data.length),
+      'Content-Type': mime,
+      'Content-Length': String(data.length),
       // Media ids are immutable: a replaced image gets a new id.
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cache-Control': width && !small ? 'public, max-age=86400' : 'public, max-age=31536000, immutable',
       ...SAFE_HEADERS,
     },
   })

@@ -1,11 +1,12 @@
 import type { NextConfig } from 'next'
+import { DEVICE_WIDTHS, IMAGE_WIDTHS } from './src/lib/image-loader'
 
 const isDev = process.env.NODE_ENV === 'development'
 
 /**
  * Content Security Policy without nonces (nonces would force every page to render on each
  * request). Allows this site plus the analytics it actually loads: Google Analytics and the
- * Meta Pixel. Images come from this site or the two photo hosts the image optimiser allows.
+ * Meta Pixel. Images come from this site or the two photo hosts the admin accepts.
  */
 const buildCsp = (extra: { script?: string; img?: string; connect?: string; frame?: string; form?: string } = {}) =>
   [
@@ -64,13 +65,15 @@ const nextConfig: NextConfig = {
   // PGlite (the no-DATABASE_URL fallback) reads its wasm + data files from disk.
   outputFileTracingIncludes: {
     '/**': ['./node_modules/@electric-sql/pglite/dist/*.wasm', './node_modules/@electric-sql/pglite/dist/*.data'],
+    // The route that resizes the built-in pictures reads them from disk.
+    '/api/picture': ['./public/images/**/*.{jpg,jpeg,png,webp,avif}'],
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'images.pexels.com' },
-    ],
+    // Not Vercel's optimiser: past its monthly allowance it answers 402 and pictures break. See the file.
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    deviceSizes: DEVICE_WIDTHS,
+    imageSizes: IMAGE_WIDTHS,
   },
   async redirects() {
     return [

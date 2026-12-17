@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui-store'
 import Overlay, { CloseButton } from '@/components/kit/Overlay'
 import { Badge, Btn, Card, Empty, Input, PageHeader, Select, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { ImageField, uploadImage } from './ImagePicker'
+import UnusedMedia from './UnusedMedia'
 import { uploadVideo } from './VideoField'
 import { ApiError } from '@/lib/api'
 import { cn, formatDate } from '@/lib/format'
@@ -585,6 +586,7 @@ export function MediaAdmin({ media }: { media: MediaItem[] }) {
       >
         {progress ? `Uploading ${progress}` : 'Drop images or videos here to upload'}
       </div>
+      <UnusedMedia />
       {media.length ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {media.map((m) => (
