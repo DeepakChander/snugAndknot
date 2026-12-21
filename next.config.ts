@@ -14,9 +14,10 @@ const buildCsp = (extra: { script?: string; img?: string; connect?: string; fram
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://*.googletagmanager.com https://connect.facebook.net${extra.script ?? ''}`,
     "style-src 'self' 'unsafe-inline'",
     // i.ytimg.com: YouTube's own thumbnails, the poster of a home page video wall clip with none set.
-    `img-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://i.ytimg.com${extra.img ?? ''}`,
+    // res.cloudinary.com: uploaded photos (src/server/cloudinary.ts); api.cloudinary.com (connect-src): the admin's video uploads.
+    `img-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://i.ytimg.com https://res.cloudinary.com${extra.img ?? ''}`,
     "font-src 'self' data:",
-    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net${extra.connect ?? ''}`,
+    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://api.cloudinary.com${extra.connect ?? ''}`,
     // The home page video wall plays .mp4/.webm/.mov files the admin links from any https host.
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
