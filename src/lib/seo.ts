@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { absoluteUrl, SITE_URL } from '@/lib/site'
 import { DEFAULT_SETTINGS } from '@/lib/settings-defaults'
 import { plain } from '@/lib/accent'
-import imageLoader from '@/lib/image-loader'
+import imageLoader, { cloudinaryShareCard } from '@/lib/image-loader'
 import type { FaqGroup } from '@/lib/faq'
 import type { JournalPost } from '@/lib/journal'
 import type { Product, RatingSummary, Review, SiteSettings } from '@/types/commerce'
@@ -28,6 +28,8 @@ export function shareImages({ store, seo }: Pick<SiteSettings, 'store' | 'seo'>)
  * several megabytes, over what X, LinkedIn and Facebook accept. Uploaded media is passed through.
  */
 export function socialImage(src: string, alt: string): ShareImage {
+  const card = cloudinaryShareCard(src)
+  if (card) return { url: card, alt }
   return /^\/images\/.+\.(jpe?g|png|webp|avif)$/i.test(src) ? { url: absoluteUrl(`${imageLoader({ src, width: 1200 })}&f=jpg`), alt } : { url: src, alt }
 }
 

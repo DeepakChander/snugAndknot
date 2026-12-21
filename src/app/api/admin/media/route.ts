@@ -1,5 +1,7 @@
 import { shrunkUpload } from '@/server/images'
-import { listMedia, MEDIA_MAX_BYTES, MEDIA_TYPES, saveMedia } from '@/server/repo/misc'
+import { MEDIA_MAX_BYTES, MEDIA_TYPES, saveMedia } from '@/server/repo/misc'
+import { cloudinaryConfig, uploadImage } from '@/server/cloudinary'
+import { mediaLibrary } from '@/server/media-library'
 import { guardWrite, HttpError, ok, requireAdmin, route } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { catalogChanged, uploadRejected } from '@/server/notify-events'
@@ -27,10 +29,10 @@ function looksLike(mime: string, b: Buffer): boolean {
 
 export const GET = route(async () => {
   await requireAdmin()
-  return ok({ media: await listMedia() })
+  return ok({ media: await mediaLibrary() })
 })
 
-/** Image upload, stored in Postgres so it works on any host without extra storage services. */
+/** Image upload: on Cloudinary when CLOUDINARY_URL is set (src/server/cloudinary.ts), else in Postgres. */
 export const POST = route(async (req) => {
   guardWrite(req)
   const admin = await requireAdmin()
@@ -49,7 +51,15 @@ export const POST = route(async (req) => {
     throw new HttpError(415, 'That file is not a valid image of the type it claims to be.')
   }
   const { data: stored, mime } = (await shrunkUpload(data)) ?? { data, mime: file.type }
-  const id = await saveMedia(file.name || 'upload', mime, stored)
-  await catalogChanged('Image', 'created', file.name || 'upload', admin.email, [['Type', mime], ['Size', `${Math.round(stored.length / 1024)} KB`], ['URL', `/api/media/${id}`]], '/admin/media')
-  return ok({ id, url: `/api/media/${id}` }, { status: 201 })
+  // Checked and resized here either way; then kept on Cloudinary when it is set up, else in the database.
+  const cloudinary = cloudinaryConfig()
+  const saved = cloudinary
+    ? await uploadImage(cloudinary, stored, mime).catch((err) => {
+        console.error('[media] Cloudinary upload failed', err)
+        throw new HttpError(502, 'The image could not be saved to Cloudinary. Please try again.')
+      })
+    : { id: await saveMedia(file.name || 'upload', mime, stored), url: '' }
+  const url = saved.url || `/api/media/${saved.id}`
+  await catalogChanged('Image', 'created', file.name || 'upload', admin.email, [['Type', mime], ['Size', `${Math.round(stored.length / 1024)} KB`], ['URL', url]], '/admin/media')
+  return ok({ id: saved.id, url }, { status: 201 })
 })

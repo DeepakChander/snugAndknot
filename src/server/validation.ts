@@ -45,12 +45,15 @@ const IMAGE_HOSTS = ['images.unsplash.com', 'images.pexels.com']
 const isAllowedImageUrl = (v: string) => {
   try {
     const u = new URL(v)
-    return u.protocol === 'https:' && IMAGE_HOSTS.includes(u.hostname) && !u.username && !u.password
+    if (u.protocol !== 'https:' || u.username || u.password) return false
+    // Images uploaded to Cloudinary (src/server/cloudinary.ts): its image delivery addresses only.
+    if (u.hostname === 'res.cloudinary.com') return /^\/[A-Za-z0-9_-]+\/image\/upload\//.test(u.pathname)
+    return IMAGE_HOSTS.includes(u.hostname)
   } catch {
     return false
   }
 }
-/** Uploaded or bundled images ("/images/…", "/api/media/…") or https photos from the allowed hosts. */
+/** Uploaded or bundled images ("/images/…", "/api/media/…", Cloudinary uploads) or https photos from the allowed hosts. */
 const imageUrl = z
   .string()
   .trim()

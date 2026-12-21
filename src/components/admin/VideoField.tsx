@@ -32,15 +32,51 @@ async function sendPart(id: string, seq: number, blob: Blob) {
   }
 }
 
+type Started = { id: string; parts: number; partBytes: number } | { cloudinary: { uploadUrl: string; fields: Record<string, string> } }
+
+/** Sends the whole file straight to Cloudinary with the shop's one-time signature; returns its https address. */
+function uploadToCloudinary(file: File, target: { uploadUrl: string; fields: Record<string, string> }, onProgress?: (percent: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    for (const [k, v] of Object.entries(target.fields)) form.append(k, v)
+    form.append('file', file)
+    // XMLHttpRequest rather than fetch: it reports upload progress.
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', target.uploadUrl)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+    }
+    xhr.onerror = () => reject(new ApiError(0, 'The upload lost its connection. Check your internet and try again.'))
+    xhr.onload = () => {
+      let body: { secure_url?: unknown; error?: { message?: unknown } } = {}
+      try {
+        body = JSON.parse(xhr.responseText)
+      } catch {
+        // Handled below as a failed upload.
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && typeof body.secure_url === 'string') {
+        onProgress?.(100)
+        resolve(body.secure_url)
+      } else {
+        reject(new ApiError(xhr.status, typeof body.error?.message === 'string' ? `Cloudinary: ${body.error.message}` : `Upload failed (${xhr.status})`))
+      }
+    }
+    onProgress?.(0)
+    xhr.send(form)
+  })
+}
+
 /**
- * Uploads a video from the computer to the shop's own storage and returns its address
- * (/api/media/vid_…). It goes up in parts of a few MB each, so large files get past the host's
- * per-request limit; `onProgress` gets 0–100.
+ * Uploads a video from the computer and returns its address: on Cloudinary (https://res.cloudinary.com/…)
+ * when the shop is set up for it, else in the shop's own storage (/api/media/vid_…), where it goes up in
+ * parts of a few MB each so large files get past the host's per-request limit. `onProgress` gets 0–100.
  */
 export async function uploadVideo(file: File, onProgress?: (percent: number) => void): Promise<string> {
   if (!TYPES.includes(file.type)) throw new ApiError(415, 'Upload an MP4, WebM or MOV video.')
   if (file.size > MAX_MB * 1024 * 1024) throw new ApiError(413, `Videos must be ${MAX_MB} MB or smaller. Export a shorter or smaller version and try again.`)
-  const { id, parts, partBytes } = await api<{ id: string; parts: number; partBytes: number }>('/api/admin/media/videos', { body: { filename: file.name, type: file.type, size: file.size } })
+  const started = await api<Started>('/api/admin/media/videos', { body: { filename: file.name, type: file.type, size: file.size } })
+  if ('cloudinary' in started) return uploadToCloudinary(file, started.cloudinary, onProgress)
+  const { id, parts, partBytes } = started
   let next = 0
   let done = 0
   onProgress?.(0)
