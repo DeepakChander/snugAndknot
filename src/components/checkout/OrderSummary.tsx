@@ -15,6 +15,9 @@ export function CouponForm({ quote }: { quote: Quote | null }) {
   const setCouponCode = useCartStore((s) => s.setCouponCode)
   const [value, setValue] = useState('')
   const [open, setOpen] = useState(!!couponCode)
+  const apply = () => {
+    if (value.trim()) setCouponCode(value)
+  }
 
   if (couponCode && quote?.coupon) {
     return (
@@ -37,13 +40,9 @@ export function CouponForm({ quote }: { quote: Quote | null }) {
           Have a code?
         </button>
       ) : (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (value.trim()) setCouponCode(value)
-          }}
-        >
+        // Not a <form>: at checkout this sits inside the order form, and browsers drop the submit event
+        // of a nested form, so applying a code would only reload the page.
+        <div className="flex gap-2">
           <label htmlFor="coupon" className="sr-only">
             Discount code
           </label>
@@ -51,14 +50,20 @@ export function CouponForm({ quote }: { quote: Quote | null }) {
             id="coupon"
             value={value}
             onChange={(e) => setValue(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              // Enter applies the code; it must never place the order.
+              e.preventDefault()
+              apply()
+            }}
             placeholder="Discount code"
             autoComplete="off"
             className="min-w-0 flex-1 border border-ink/15 bg-transparent px-4 py-2.5 font-mono text-sm uppercase tracking-[0.08em] outline-none focus:border-ink/60"
           />
-          <button type="submit" className="shrink-0 bg-ink px-5 text-[0.72rem] font-medium uppercase tracking-[0.12em] text-ivory hover:bg-smoke">
+          <button type="button" onClick={apply} className="shrink-0 bg-ink px-5 text-[0.72rem] font-medium uppercase tracking-[0.12em] text-ivory hover:bg-smoke">
             Apply
           </button>
-        </form>
+        </div>
       )}
       <AnimatePresence>
         {couponCode && quote?.couponError ? (
