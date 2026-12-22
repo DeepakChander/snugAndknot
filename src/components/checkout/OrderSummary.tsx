@@ -10,7 +10,8 @@ import { XIcon } from '@/components/kit/icons'
 import { cn } from '@/lib/format'
 import type { Quote } from '@/types/commerce'
 
-export function CouponForm({ quote }: { quote: Quote | null }) {
+export function CouponForm({ quote, loading }: { quote: Quote | null; loading: boolean }) {
+  const money = useMoney(quote?.currency)
   const couponCode = useCartStore((s) => s.couponCode)
   const setCouponCode = useCartStore((s) => s.setCouponCode)
   const [value, setValue] = useState('')
@@ -66,7 +67,7 @@ export function CouponForm({ quote }: { quote: Quote | null }) {
         </div>
       )}
       <AnimatePresence>
-        {couponCode && quote?.couponError ? (
+        {couponCode && quote?.couponError && !loading ? (
           <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="mt-2 flex items-center justify-between gap-2 text-xs text-error">
             <span>
               <span className="font-mono">{couponCode}</span>: {quote.couponError}
@@ -77,6 +78,36 @@ export function CouponForm({ quote }: { quote: Quote | null }) {
           </motion.p>
         ) : null}
       </AnimatePresence>
+      {quote?.offers?.length ? (
+        <div className="mt-5">
+          <h3 className="text-xs text-stone">Available codes</h3>
+          <ul className="mt-2 space-y-2">
+            {quote.offers.map((o) => {
+              const locked = o.spendMore > 0
+              return (
+                <li key={o.code} className="flex items-center justify-between gap-3 border border-dashed border-ink/20 px-4 py-3">
+                  <div className="min-w-0 text-sm">
+                    <p className="break-all font-mono tracking-[0.1em]">{o.code}</p>
+                    <p className="text-stone">{o.description || `${o.type === 'percentage' ? `${o.value}%` : money(o.value)} off`}</p>
+                    <p className={cn('text-xs', locked ? 'text-stone' : 'text-success')}>{locked ? `Spend ${money(o.spendMore)} more to use it` : `You save ${money(o.saving)}`}</p>
+                  </div>
+                  {locked ? null : (
+                    <button
+                      type="button"
+                      onClick={() => setCouponCode(o.code)}
+                      disabled={loading}
+                      aria-label={`Apply ${o.code}`}
+                      className="shrink-0 border border-ink px-4 py-2 text-[0.72rem] font-medium uppercase tracking-[0.12em] transition-colors hover:bg-ink hover:text-ivory disabled:opacity-50"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -107,7 +138,7 @@ export default function OrderSummary({ quote, loading, compact = false, children
         </ul>
       ) : null}
       <div className="mt-6">
-        <CouponForm quote={quote} />
+        <CouponForm quote={quote} loading={loading} />
       </div>
       <dl className={cn('mt-6 space-y-3 text-sm transition-opacity', loading && 'opacity-50')}>
         <div className="flex justify-between">

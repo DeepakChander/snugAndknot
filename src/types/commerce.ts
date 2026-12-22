@@ -201,6 +201,18 @@ export interface Coupon {
   amounts: Record<string, { value: number | null; minPurchase: number }>
 }
 
+/** A discount code suggested to a shopper for their bag, with amounts in the bag's currency. */
+export interface CouponOffer {
+  code: string
+  description: string
+  type: Coupon['type']
+  value: number
+  /** What the code takes off this bag; 0 while `spendMore` is above 0. */
+  saving: number
+  /** How much more to spend before the code can be used; 0: it can be used now. */
+  spendMore: number
+}
+
 /** 'pending_payment': paid online, stock held, waiting for the payment to be confirmed. Customers never see it. */
 export type OrderStatus = 'pending_payment' | 'placed' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
 export type PaymentMethod = 'cod' | 'razorpay'
@@ -397,6 +409,8 @@ export interface Quote {
   gst: { mode: 'domestic' | 'export-lut' | 'export-igst'; tax: number; rates: { rate: number; tax: number }[] } | null
   coupon: Coupon | null
   couponError: string | null
+  /** Codes to suggest while none is applied. Only the bag's own quote carries them. */
+  offers?: CouponOffer[]
   freeShippingRemaining: number
   issues: string[]
 }
