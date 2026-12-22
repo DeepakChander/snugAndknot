@@ -446,7 +446,7 @@ function CouponEditor({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
           <Input label="Expires on (optional)" type="date" value={c.expiresAt} error={fieldErrors.expiresAt} onChange={(e) => setC({ ...c, expiresAt: e.target.value })} />
           <Input label="Usage limit (optional)" type="number" min={1} value={c.usageLimit} onChange={(e) => setC({ ...c, usageLimit: e.target.value })} hint="Total uses across all customers." />
         </div>
-        <Toggle checked={c.active} onChange={(v) => setC({ ...c, active: v })} label="Active" description="Inactive codes are refused at checkout." />
+        <Toggle checked={c.active} onChange={(v) => setC({ ...c, active: v })} label="Active" description="Customers see active codes in their bag and at checkout. Inactive codes are hidden and refused." />
       </div>
       <div className="flex justify-end gap-2 border-t border-ink/10 p-6">
         <Btn variant="ghost" onClick={onClose}>

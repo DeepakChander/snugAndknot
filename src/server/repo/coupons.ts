@@ -1,6 +1,7 @@
 import 'server-only'
 import { query, type Queryable, type Row } from '@/server/db/client'
-import type { Coupon } from '@/types/commerce'
+import { couponIn, type ResolvedCurrency } from '@/lib/currency'
+import type { Coupon, CouponOffer } from '@/types/commerce'
 import { json, num, numOrNull, round2 } from './util'
 
 function mapCoupon(r: Row): Coupon {
@@ -44,6 +45,26 @@ export function couponProblem(c: Coupon, subtotal: number, today = new Date(), t
 export function couponDiscount(c: Pick<Coupon, 'type' | 'value'>, subtotal: number): number {
   const raw = c.type === 'percentage' ? (subtotal * c.value) / 100 : c.value
   return round2(Math.min(raw, subtotal))
+}
+
+/**
+ * The codes to suggest for a bag: every active code that has not expired or run out and works in
+ * `currency`. Ones that can be used now come first, the biggest saving on top; then the ones that
+ * need a bigger bag, the nearest first.
+ */
+export async function couponOffers(subtotal: number, currency: ResolvedCurrency, today = new Date()): Promise<CouponOffer[]> {
+  if (subtotal <= 0) return []
+  const rows = await query('SELECT * FROM coupons WHERE active')
+  const offers: CouponOffer[] = []
+  for (const c of rows.map(mapCoupon)) {
+    const terms = couponIn(c, currency)
+    // The minimum spend is checked apart: a code just out of reach is still worth showing.
+    if (!terms || couponProblem(c, subtotal, today, { minPurchase: 0 })) continue
+    const spendMore = round2(Math.max(0, terms.minPurchase - subtotal))
+    const saving = spendMore > 0 ? 0 : couponDiscount(terms, subtotal)
+    offers.push({ code: c.code, description: c.description, type: terms.type, value: terms.value, saving, spendMore })
+  }
+  return offers.sort((a, b) => a.spendMore - b.spendMore || b.saving - a.saving || a.code.localeCompare(b.code))
 }
 
 export async function upsertCoupon(input: Omit<Coupon, 'usedCount'>): Promise<Coupon> {
