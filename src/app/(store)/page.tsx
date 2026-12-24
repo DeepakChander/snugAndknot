@@ -3,7 +3,6 @@ import ProductRail, { type ProductList } from '@/components/home/ProductRail'
 import CraftBand from '@/components/home/CraftBand'
 import Collections from '@/components/home/Collections'
 import HomeFeature from '@/components/home/HomeFeature'
-import Statement from '@/components/home/Statement'
 import ClientReviews from '@/components/home/ClientReviews'
 import ShowcaseReviews from '@/components/home/ShowcaseReviews'
 import VideoWall from '@/components/home/VideoWall'
@@ -43,9 +42,9 @@ function railOf(list: Product[]): Product[] {
 /**
  * The home page, top to bottom: hero (the banner photograph under the headline, any more banners from
  * the admin, then a slow line of words), Shop by category (Men, Women,
- * Kids, Home & Living), the promises line, New in, About Snug & Knot (a short introduction linking to About),
- * the campaign band, the shop's statement, Collections, the Instagram reels (links from Admin →
- * Settings → Home page → Instagram reels), the video wall, customer reviews, Before you
+ * Kids, Home & Living), the promises line, New in, the campaign band, Collections, the Instagram
+ * reels (links from Admin → Settings → Home page → Instagram reels), the video wall, customer
+ * reviews, About Snug & Knot (a short introduction linking to About), Before you
  * buy and the lookbook (a grid of photographs). Every photograph can be changed in the admin. The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
  * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
@@ -128,9 +127,7 @@ export default async function HomePage() {
       {on('shopCategories') ? <ShopByCategory cards={categoryCards} /> : null}
       {on('promises') ? <Promises /> : null}
       {on('newIn') ? <ProductRail lists={lists} /> : null}
-      {on('workshop') ? <CraftBand image={images.homeAbout} /> : null}
       {feature && featured && featuredPieces.length ? <HomeFeature feature={feature} collection={featured} pieces={featuredPieces} /> : null}
-      {on('story') ? <Statement text={settings.homepage.manifesto ?? ''} storeName={settings.store.name} /> : null}
       {on('collections') ? <Collections collections={collections} products={products} /> : null}
       {settings.reels.enabled ? <InstagramReels reels={settings.reels} instagram={settings.store.social.instagram} /> : null}
       {wall.length ? <VideoWall heading={settings.videos.heading} intro={settings.videos.intro} ctaLabel={settings.videos.ctaLabel} ctaHref={settings.videos.ctaHref} items={wall} tabs departments={open} /> : null}
@@ -145,6 +142,7 @@ export default async function HomePage() {
           <ShowcaseReviews />
         )
       ) : null}
+      {on('workshop') ? <CraftBand image={images.homeAbout} /> : null}
       {on('help') ? <HelpStrip /> : null}
       {on('gallery') ? <PhotoGallery photos={[images.gallery1, images.gallery2, images.gallery3, images.gallery4, images.gallery5]} /> : null}
     </>

@@ -508,7 +508,7 @@ export interface HeroPanel {
 
 /** Which home page sections show (the hero always does; the video wall has its own switch). */
 export interface HomeSections {
-  /** About Snug & Knot: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
+  /** About Snug & Knot: the short band after the reviews that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
   workshop: boolean
   /** Shop by category: large photograph cards (Men, Women, Kids while they have pieces, then Home & Living) right after the hero. Optional: older saves have none and show it. */
   shopCategories?: boolean
@@ -520,8 +520,6 @@ export interface HomeSections {
   /** No longer on the home page (the photo grid took its place); kept so older saves still pass. The journal itself is at /journal. */
   journal: boolean
   promises: boolean
-  /** The shop's statement (About the shop) set large between the rows of pieces. */
-  story: boolean
   /** Size guide, care and contact links. */
   help: boolean
 }

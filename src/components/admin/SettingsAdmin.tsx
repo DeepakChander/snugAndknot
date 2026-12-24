@@ -783,11 +783,10 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
                 ['shopCategories', 'Shop by category', 'Large photograph cards right after the hero: Men, Women, Kids (the open ones that have pieces, with their hero panel photographs) and Home & Living. While it is off, the department photographs sit as tiles under the hero.'],
-                ['workshop', 'About Snug & Knot', 'A short introduction to the shop after New in, with a photograph, linking to the About page.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
-                ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
                 ['reviews', 'Customer reviews', 'The latest approved reviews; hidden anyway until there are some.'],
+                ['workshop', 'About Snug & Knot', 'A short introduction to the shop after the reviews, with a photograph, linking to the About page.'],
                 ['help', 'Before you buy', 'Links to the size guide, care instructions and contact page.'],
                 ['gallery', 'Lookbook', 'A grid of photographs before the end of the page, with a link to shop (photographs under Site images).'],
               ] as const
@@ -796,7 +795,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             ))}
           </div>
         </Section>
-        <Section title="About the shop" description="A short statement about the shop, set large on the home page and used where the site describes itself (for example to AI assistants reading /llms.txt). Put *asterisks* around words to set them in italics.">
+        <Section title="About the shop" description="A short statement about the shop, used where the site describes itself (for example to AI assistants reading /llms.txt). It is not shown on the home page.">
           <Textarea label="Manifesto" rows={4} value={d.manifesto} error={s.err.manifesto} onChange={(e) => set({ manifesto: e.target.value })} hint={<Counter value={d.manifesto} max={600} />} />
         </Section>
       </Card>

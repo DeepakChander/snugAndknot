@@ -665,6 +665,8 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   check('…an unknown PIN code → 404, a malformed one → 422', noPin.status === 404 && badPin.status === 422, [noPin.status, badPin.status])
   const backwards = await admin.put('/api/admin/settings', { section: 'delivery', value: { ...settings.delivery, otherMinDays: 9, otherMaxDays: 2 } })
   check('…delivery days that end before they start refused → 422', backwards.status === 422, backwards.data)
+  const order = ['categories-title', 'new-in-title', 'reviews-title', 'craft-title', 'help-title'].map((id) => homeHtml.indexOf(`id="${id}"`)).filter((i) => i >= 0)
+  check('home page order: categories, New in, reviews, About, help; one About section', order.every((v, i) => !i || v > order[i - 1]) && homeHtml.includes('id="craft-title"') && !homeHtml.includes('id="statement-title"'), order)
   check('home page has no Coming soon section', !homeHtml.includes('id="coming-soon"'), null)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
   check('home hero carries the woman and man photographs by default', homeHtml.includes('hero-cream-collar.jpg') && homeHtml.includes('hero-fence.jpg') && !homeHtml.includes('hero-hangers.jpg'), null)
