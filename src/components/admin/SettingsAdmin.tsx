@@ -5,10 +5,11 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Btn, Card, Input, PageHeader, Select, Textarea, Toggle, useMutate } from './ui'
 import { ImageField, PhotosField } from './ImagePicker'
+import { accent } from '@/lib/accent'
 import { cn } from '@/lib/format'
 import { currencySymbol } from '@/lib/currency'
 import { converter, type Rounding } from '@/lib/currency-convert'
-import type { CurrencySettings, HeroSlide, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
+import type { CurrencySettings, HeroSlide, HomepageSettings, SettingsKey, ShowcaseReview, SiteSettings } from '@/types/commerce'
 import { SHOWCASE_MAX } from '@/lib/showcase'
 import { REVIEW_PHOTOS_MAX } from '@/lib/review-source'
 import { heroCopy } from '@/lib/hero-copy'
@@ -16,11 +17,13 @@ import { SITE_IMAGES, type SiteImageKey } from '@/lib/site-images'
 import { MAX_REELS } from '@/lib/reels'
 import { VideoField } from './VideoField'
 import { SizeGuideForm } from './SizeGuideAdmin'
+import { DeliveryForm } from './DeliveryAdmin'
 import { GST_STATES, financialYear, isValidGstin, normalizeGstin } from '@/lib/invoice'
 
 const TABS: { key: SettingsKey; label: string; blurb: string }[] = [
   { key: 'store', label: 'Store details', blurb: 'Name, contact details, address and social links. Shown in the header, footer, contact page, policies and order pages.' },
   { key: 'commerce', label: 'Checkout & shipping', blurb: 'Currency, shipping rates, tax, returns and rewards. Prices and totals are recalculated on the server with these values.' },
+  { key: 'delivery', label: 'Delivery dates', blurb: 'The estimated delivery date shoppers see when they type their PIN code: how many days each part of India takes.' },
   { key: 'announcement', label: 'Announcement bar', blurb: 'The rotating line of text above the navigation on every page.' },
   { key: 'reviews', label: 'Reviews', blurb: 'Decide whether new customer reviews need your approval before they appear.' },
   { key: 'homepage', label: 'Home page', blurb: 'The hero panels and words, which sections show, and the shop\'s short statement.' },
@@ -72,8 +75,9 @@ export function useSection<K extends SettingsKey>(key: K, initial: SiteSettings[
       setSaved(res.value)
       setDraft(res.value)
     }
+    return !!res
   }
-  return { draft, setDraft, dirty, busy, err: fieldErrors, save, reset: () => setDraft(saved) }
+  return { draft, setDraft, saved, dirty, busy, err: fieldErrors, save, reset: () => setDraft(saved) }
 }
 
 /* ─────────────────────────── Sections ─────────────────────────── */
@@ -325,7 +329,7 @@ function ChangeMainCurrency({ commerce, dirty }: { commerce: SiteSettings['comme
 
 /**
  * More banners for the home hero, after the campaign photograph: with two or more in all, the hero
- * fades from one to the next every six seconds (visitors can pause it). Up to five, in this order.
+ * fades from one to the next about every two seconds (visitors can pause it). Up to five, in this order.
  */
 function HeroBanners({ value, err, onChange }: { value: HeroSlide[]; err: Record<string, string>; onChange: (v: HeroSlide[]) => void }) {
   const MAX = 5
@@ -343,7 +347,7 @@ function HeroBanners({ value, err, onChange }: { value: HeroSlide[]; err: Record
       <div>
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone">More banners</p>
         <p className="mt-1 text-sm text-ink/70">
-          Optional. Each one becomes another slide after the campaign photograph; with two or more in all, the hero changes every six seconds, pauses when a visitor points at it, and has a pause button. Up to {MAX}.
+          Optional. Each one becomes another slide after the campaign photograph; with two or more in all, the hero changes about every two seconds, pauses when a visitor points at it, and has a pause button. Up to {MAX}.
         </p>
       </div>
       {value.map((b, i) => (
@@ -614,6 +618,108 @@ function ReviewsForm({ initial }: { initial: SiteSettings['reviews'] }) {
   )
 }
 
+const HERO_WORDS = ['heroEyebrow', 'heroTitle', 'heroSubtitle', 'primaryCtaLabel', 'primaryCtaHref', 'secondaryCtaLabel', 'secondaryCtaHref'] as const
+
+/**
+ * The first banner of the home page: a small preview of its photograph with the words over it, and an
+ * Edit button that opens the caption, heading, text and buttons. Save keeps the whole home page form;
+ * Cancel puts only these words back.
+ */
+function FirstBanner({
+  draft: d,
+  saved,
+  err,
+  busy,
+  set,
+  onSave,
+}: {
+  draft: HomepageSettings
+  saved: HomepageSettings
+  err: Record<string, string>
+  busy: boolean
+  set: (patch: Partial<HomepageSettings>) => void
+  onSave: () => Promise<boolean>
+}) {
+  const [editing, setEditing] = useState(false)
+  const words = (patch: Partial<HomepageSettings>) => set({ ...patch, heroWordsEdited: true })
+  const changed = HERO_WORDS.some((k) => d[k] !== saved[k])
+  const cancel = () => {
+    set({ ...Object.fromEntries(HERO_WORDS.map((k) => [k, saved[k]])), heroWordsEdited: saved.heroWordsEdited })
+    setEditing(false)
+  }
+  return (
+    <div className="space-y-4 rounded-xl border border-ink/10 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone">Banner 1 (the first banner)</p>
+          <p className="mt-1 text-sm text-ink/70">What shoppers see first: its caption, heading, text and buttons.</p>
+        </div>
+        {editing ? null : (
+          <Btn size="sm" variant="outline" onClick={() => setEditing(true)}>
+            Edit caption and content
+          </Btn>
+        )}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
+        <div className="space-y-4">
+          <div aria-label="Preview of the first banner" role="group" className="relative flex min-h-56 flex-col justify-end overflow-hidden rounded-xl bg-ink p-5 text-white">
+            {d.heroImage ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={d.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10" />
+              </>
+            ) : null}
+            <div className="relative">
+              {d.heroEyebrow ? <p className="text-[0.62rem] font-medium uppercase tracking-[0.24em] text-white/85">{d.heroEyebrow}</p> : null}
+              <p className="mt-2 font-serif text-3xl leading-none [&_em]:text-white/80">{accent(d.heroTitle)}</p>
+              {d.heroSubtitle ? <p className="mt-2 max-w-md text-sm text-white/90">{d.heroSubtitle}</p> : null}
+              {d.primaryCtaLabel || d.secondaryCtaLabel ? (
+                <p className="mt-3 flex flex-wrap gap-2 text-[0.62rem] font-medium uppercase tracking-[0.12em]">
+                  {d.primaryCtaLabel ? <span className="bg-white px-3 py-1.5 text-ink">{d.primaryCtaLabel}</span> : null}
+                  {d.secondaryCtaLabel ? <span className="border border-white/70 px-3 py-1.5">{d.secondaryCtaLabel}</span> : null}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {editing ? (
+            <div className="space-y-4">
+              <Input label="Caption" value={d.heroEyebrow} maxLength={80} error={err.heroEyebrow} onChange={(e) => words({ heroEyebrow: e.target.value })} hint="The small spaced line above the heading. Leave empty to hide it." />
+              <Input label="Heading" value={d.heroTitle} maxLength={160} error={err.heroTitle} onChange={(e) => words({ heroTitle: e.target.value })} hint="Put *asterisks* around words to set them in italics." />
+              <Textarea label="Text" rows={3} value={d.heroSubtitle} maxLength={400} error={err.heroSubtitle} onChange={(e) => words({ heroSubtitle: e.target.value })} hint="The sentence under the heading. Leave empty to hide it." />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="Main button label" value={d.primaryCtaLabel} maxLength={40} error={err.primaryCtaLabel} onChange={(e) => words({ primaryCtaLabel: e.target.value })} hint="Leave empty to hide it." />
+                <Input label="Main button link" value={d.primaryCtaHref} error={err.primaryCtaHref} onChange={(e) => words({ primaryCtaHref: e.target.value })} placeholder="/shop" />
+                <Input label="Second button label" value={d.secondaryCtaLabel} maxLength={40} error={err.secondaryCtaLabel} onChange={(e) => words({ secondaryCtaLabel: e.target.value })} hint="Leave empty to hide it." />
+                <Input label="Second button link" value={d.secondaryCtaHref} error={err.secondaryCtaHref} onChange={(e) => words({ secondaryCtaHref: e.target.value })} placeholder="/collections" />
+              </div>
+              <div className="flex gap-2">
+                <Btn
+                  size="sm"
+                  disabled={!changed}
+                  loading={busy}
+                  onClick={async () => {
+                    if (await onSave()) setEditing(false)
+                  }}
+                >
+                  Save banner
+                </Btn>
+                <Btn size="sm" variant="ghost" disabled={busy} onClick={cancel}>
+                  Cancel
+                </Btn>
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <div className="space-y-3">
+          <ImageField label="Campaign photograph" aspect="aspect-[16/9]" value={d.heroImage ?? ''} onChange={(v) => set({ heroImage: v })} />
+          <p className="text-xs text-stone">It fills the whole first screen with the words over it. A wide landscape photograph (about 16:9 or 3:2, at least 2400 px wide) with the people to the right and calm space at the lower left for the words. Remove it to show the panels below side by side instead.</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function HomepageForm({ initial, collections }: { initial: SiteSettings['homepage']; collections: { handle: string; title: string }[] }) {
   // Opens on the words the home page shows (a store still on the first default words gets the current ones).
   const s = useSection('homepage', heroCopy(initial))
@@ -634,14 +740,7 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             </>
           }
         >
-          <div className="grid gap-4 rounded-xl border border-ink/10 p-4 xl:grid-cols-[1fr_22rem]">
-            <div className="space-y-2">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone">Campaign photograph</p>
-              <p className="text-sm text-ink/70">Optional. With one, it fills the whole first screen with the title and buttons over it, and the panel photographs below become a row of department tiles under it. Remove it to show the panels side by side instead.</p>
-              <p className="text-xs text-stone">A wide landscape photograph (about 16:9 or 3:2, at least 2400 px wide) with the people to the right and calm space at the lower left for the words.</p>
-            </div>
-            <ImageField label="Campaign photograph" aspect="aspect-[16/9]" value={d.heroImage ?? ''} onChange={(v) => set({ heroImage: v })} />
-          </div>
+          <FirstBanner draft={d} saved={s.saved} err={s.err} busy={s.busy} set={set} onSave={s.save} />
           <HeroBanners value={d.heroSlides ?? []} err={s.err} onChange={(heroSlides) => set({ heroSlides })} />
           <div className="space-y-4">
             {(d.heroPanels ?? []).map((p, i) => {
@@ -658,15 +757,6 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
                 </div>
               )
             })}
-          </div>
-          <Input label="Eyebrow" value={d.heroEyebrow} error={s.err.heroEyebrow} onChange={(e) => set({ heroEyebrow: e.target.value })} hint="The small spaced line above the title." />
-          <Input label="Title" value={d.heroTitle} error={s.err.heroTitle} onChange={(e) => set({ heroTitle: e.target.value })} />
-          <Textarea label="Subtitle" rows={2} value={d.heroSubtitle} error={s.err.heroSubtitle} onChange={(e) => set({ heroSubtitle: e.target.value })} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Main button label" value={d.primaryCtaLabel} error={s.err.primaryCtaLabel} onChange={(e) => set({ primaryCtaLabel: e.target.value })} />
-            <Input label="Main button link" value={d.primaryCtaHref} error={s.err.primaryCtaHref} onChange={(e) => set({ primaryCtaHref: e.target.value })} placeholder="/shop" />
-            <Input label="Second button label" value={d.secondaryCtaLabel} error={s.err.secondaryCtaLabel} onChange={(e) => set({ secondaryCtaLabel: e.target.value })} hint="Leave empty to hide it." />
-            <Input label="Second button link" value={d.secondaryCtaHref} error={s.err.secondaryCtaHref} onChange={(e) => set({ secondaryCtaHref: e.target.value })} placeholder="/collections" />
           </div>
         </Section>
         <Section title="Campaign band" description="One collection set large on a dark band after New in: its photograph, name and description, three of its pieces and a button.">
@@ -692,13 +782,12 @@ function HomepageForm({ initial, collections }: { initial: SiteSettings['homepag
             {(
               [
                 ['promises', 'Promises', 'One thin line under the hero: shipping, returns and payment, from your checkout settings.'],
-                ['shopCategories', 'Shop by category', 'Four large photograph cards right after the hero: Men, Women, Kids (the open ones, with their hero panel photographs) and Home & Living. While it is off, the department photographs sit as tiles under the hero.'],
+                ['shopCategories', 'Shop by category', 'Large photograph cards right after the hero: Men, Women, Kids (the open ones that have pieces, with their hero panel photographs) and Home & Living. While it is off, the department photographs sit as tiles under the hero.'],
                 ['workshop', 'About Snug & Knot', 'A short introduction to the shop after New in, with a photograph, linking to the About page.'],
                 ['newIn', 'New in', 'The latest pieces in one row (in stock first), with a Bestsellers tab when pieces are marked Bestseller.'],
                 ['story', 'About the shop', 'Your statement below (About the shop), set large, with a link to the About page.'],
                 ['collections', 'Collections', 'Up to three featured collections that have active pieces.'],
                 ['reviews', 'Customer reviews', 'The latest approved reviews; hidden anyway until there are some.'],
-                ['comingSoon', 'Coming soon', 'Open departments with no pieces yet, with their hero photographs and an email sign-up.'],
                 ['help', 'Before you buy', 'Links to the size guide, care instructions and contact page.'],
                 ['gallery', 'Lookbook', 'A grid of photographs before the end of the page, with a link to shop (photographs under Site images).'],
               ] as const
@@ -1105,13 +1194,21 @@ export function SettingsAdmin({ settings, tab, payments, collections = [], produ
         {current.key === 'store' ? <StoreForm initial={settings.store} /> : null}
         {/* Keyed by the currency: after a switch the form starts again from the converted values. */}
         {current.key === 'commerce' ? <CommerceForm key={settings.commerce.currency} initial={settings.commerce} payments={payments} /> : null}
+        {current.key === 'delivery' ? <DeliveryForm initial={settings.delivery} /> : null}
         {current.key === 'announcement' ? <AnnouncementForm initial={settings.announcement} /> : null}
         {current.key === 'reviews' ? <ReviewsForm initial={settings.reviews} /> : null}
         {current.key === 'homepage' ? (
           <>
-            <HomepageForm initial={settings.homepage} collections={collections} />
-            <ReelsForm initial={settings.reels} />
-            <ShowcaseForm initial={settings.showcase} products={products} />
+            {/* Each form in its own box, so its save bar stays with it instead of covering the one above. */}
+            <div>
+              <HomepageForm initial={settings.homepage} collections={collections} />
+            </div>
+            <div>
+              <ReelsForm initial={settings.reels} />
+            </div>
+            <div>
+              <ShowcaseForm initial={settings.showcase} products={products} />
+            </div>
           </>
         ) : null}
         {current.key === 'images' ? <SiteImagesForm initial={settings.images} /> : null}

@@ -49,6 +49,8 @@ export interface ProductDetails {
   hsn?: string
   /** The size chart for this piece (Settings → Size guide). Empty or unknown: the first chart. */
   sizeChart?: string
+  /** "Sale ends in …" countdown (Admin → product → Sale countdown). It only shows the time; prices do not change when it ends. */
+  saleTimer?: { on: boolean; endsAt: string }
 }
 
 /** Another colour of the same style: a piece in the same colour group. */
@@ -508,7 +510,7 @@ export interface HeroPanel {
 export interface HomeSections {
   /** About Snug & Knot: the short band after New in that introduces the shop, linking to About. (Key kept from when it was the workshop band.) */
   workshop: boolean
-  /** Shop by category: four large photograph cards (Men, Women, Kids, Home & Living) right after the hero. Optional: older saves have none and show it. */
+  /** Shop by category: large photograph cards (Men, Women, Kids while they have pieces, then Home & Living) right after the hero. Optional: older saves have none and show it. */
   shopCategories?: boolean
   /** The lookbook: a grid of photographs near the end of the page (Admin → Settings → Site images). */
   gallery: boolean
@@ -520,8 +522,6 @@ export interface HomeSections {
   promises: boolean
   /** The shop's statement (About the shop) set large between the rows of pieces. */
   story: boolean
-  /** Departments with no pieces yet, with an email sign-up. */
-  comingSoon: boolean
   /** Size guide, care and contact links. */
   help: boolean
 }
@@ -559,6 +559,8 @@ export interface HomepageSettings {
   feature: HomeFeature
   /** Side-by-side photograph panels at the top of the home page (a panel with no label is hidden). */
   heroPanels: HeroPanel[]
+  /** The admin has edited the words below: show them exactly as saved (see heroCopy). */
+  heroWordsEdited?: boolean
   heroEyebrow: string
   heroTitle: string
   heroSubtitle: string
@@ -611,6 +613,7 @@ export interface SiteSettings {
   reels: ReelsSettings
   invoice: InvoiceSettings
   sizeGuide: SizeGuideSettings
+  delivery: DeliverySettings
 }
 
 /** One size chart: a measurement per size, e.g. Chest, Length, Shoulder, Sleeve. */
@@ -721,6 +724,52 @@ export interface ShowcaseReview {
   real?: boolean
   /** Photos of the customer wearing the piece (image URLs). */
   photos?: string[]
+}
+
+/** One row of the delivery rules: how long parcels take to these states and PIN codes. */
+export interface DeliveryRule {
+  /** For the admin only ("South India"). */
+  name: string
+  /** State codes (see src/lib/india.ts). */
+  states: string[]
+  /** PIN codes, or their first digits for an area ("1220"). They win over states. */
+  pins: string[]
+  /** Working days, from–to. */
+  minDays: number
+  maxDays: number
+  /** Off: the shop does not deliver there. */
+  deliver: boolean
+}
+
+/** Estimated delivery dates by PIN code (Admin → Settings → Delivery dates). */
+export interface DeliverySettings {
+  /** Show the "Estimated delivery date" check on products. */
+  enabled: boolean
+  /** Where parcels are sent from, as shoppers read it. Empty: not shown. */
+  shipsFrom: string
+  /** Orders from this hour (0–24, India time) count from the next working day. 24: no cut-off. */
+  cutoffHour: number
+  /** Working days to pack an order, added to every rule. */
+  packingDays: number
+  /** Days that count: 0 Sunday … 6 Saturday. */
+  workingDays: number[]
+  /** Days that do not count (YYYY-MM-DD). */
+  holidays: string[]
+  rules: DeliveryRule[]
+  /** Working days for anywhere no rule covers. */
+  otherMinDays: number
+  otherMaxDays: number
+}
+
+/** The answer for one PIN code (/api/delivery). Dates are YYYY-MM-DD; empty when the shop does not deliver there. */
+export interface DeliveryEstimate {
+  pin: string
+  place: string
+  deliver: boolean
+  from: string
+  to: string
+  minDays: number
+  maxDays: number
 }
 
 export type SettingsKey = keyof SiteSettings

@@ -5,6 +5,7 @@ import { SHOWCASE_MAX } from '@/lib/showcase'
 import { MAX_REELS } from '@/lib/reels'
 import { SITE_IMAGE_KEYS } from '@/lib/site-images'
 import { isIndia, isValidGstin, normalizeGstin, normalizePin } from '@/lib/invoice'
+import { INDIA_STATES } from '@/lib/india'
 import { SIZE_LIMITS } from '@/lib/size-guide'
 import { REVIEW_PHOTOS_MAX } from '@/lib/review-source'
 
@@ -297,6 +298,10 @@ export const productSchema = z
           .trim()
           .max(40)
           .transform((v) => v || undefined)
+          .optional(),
+        saleTimer: z
+          .object({ on: z.boolean(), endsAt: z.union([z.literal(''), z.iso.datetime({ offset: true })]) })
+          .refine((t) => !t.on || t.endsAt !== '', { path: ['endsAt'], message: 'Choose when the sale ends' })
           .optional(),
       })
       .default({}),
@@ -675,13 +680,12 @@ export const settingsSchemas = {
         journal: z.boolean(),
         promises: z.boolean(),
         // Added later: optional, so a save from an older admin page still passes (saveSettings fills in
-        // defaults). The old `categories` and `spotlight` (In focus) switches went with their sections;
+        // defaults). The old `categories`, `spotlight` (In focus) and `comingSoon` switches went with their sections;
         // a save that still sends one passes, and the key is dropped.
         workshop: z.boolean().optional(),
         shopCategories: z.boolean().optional(),
         gallery: z.boolean().optional(),
         story: z.boolean().optional(),
-        comingSoon: z.boolean().optional(),
         help: z.boolean().optional(),
       })
       .optional(),
@@ -690,6 +694,7 @@ export const settingsSchemas = {
       .array(z.object({ label: trimmed(40), href: linkUrl, image: imageUrl }))
       .max(3)
       .optional(),
+    heroWordsEdited: z.boolean().optional(),
     heroEyebrow: trimmed(80),
     heroTitle: required(160, 'Hero title'),
     heroSubtitle: trimmed(400),
@@ -735,6 +740,32 @@ export const settingsSchemas = {
   }),
   // One photograph per slot; '' keeps the built-in one.
   images: z.object(Object.fromEntries(SITE_IMAGE_KEYS.map((k) => [k, imageUrl.default('')]))),
+  delivery: z
+    .object({
+      enabled: z.boolean(),
+      shipsFrom: trimmed(60),
+      cutoffHour: z.number().int().min(0).max(24),
+      packingDays: z.number().int().min(0).max(30),
+      workingDays: z.array(z.number().int().min(0).max(6)).min(1, 'Choose at least one working day').max(7),
+      holidays: z.array(z.iso.date('Use a real date')).max(100).transform((d) => [...new Set(d)].sort()),
+      rules: z
+        .array(
+          z
+            .object({
+              name: required(60, 'Name'),
+              states: z.array(z.string().refine((c) => c in INDIA_STATES, 'Unknown state')).max(40),
+              pins: z.array(z.string().trim().regex(/^[1-9]\d{1,5}$/, 'PIN codes are 2 to 6 digits, separated by commas')).max(2000),
+              minDays: z.number().int('Whole days').min(0).max(60),
+              maxDays: z.number().int('Whole days').min(0).max(60),
+              deliver: z.boolean(),
+            })
+            .refine((r) => r.minDays <= r.maxDays, { path: ['maxDays'], message: 'Must be the same as "from" or more' })
+        )
+        .max(40),
+      otherMinDays: z.number().int().min(0).max(60),
+      otherMaxDays: z.number().int().min(0).max(60),
+    })
+    .refine((d) => d.otherMinDays <= d.otherMaxDays, { path: ['otherMaxDays'], message: 'Must be the same as "from" or more' }),
   sizeGuide: z
     .object({
       charts: z

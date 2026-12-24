@@ -8,7 +8,6 @@ import ClientReviews from '@/components/home/ClientReviews'
 import ShowcaseReviews from '@/components/home/ShowcaseReviews'
 import VideoWall from '@/components/home/VideoWall'
 import InstagramReels from '@/components/home/InstagramReels'
-import ComingSoon, { type SoonDepartment } from '@/components/home/ComingSoon'
 import HelpStrip from '@/components/home/HelpStrip'
 import PhotoGallery from '@/components/home/PhotoGallery'
 import Promises from '@/components/home/Promises'
@@ -46,7 +45,7 @@ function railOf(list: Product[]): Product[] {
  * the admin, then a slow line of words), Shop by category (Men, Women,
  * Kids, Home & Living), the promises line, New in, About Snug & Knot (a short introduction linking to About),
  * the campaign band, the shop's statement, Collections, the Instagram reels (links from Admin →
- * Settings → Home page → Instagram reels), the video wall, customer reviews, Coming soon, Before you
+ * Settings → Home page → Instagram reels), the video wall, customer reviews, Before you
  * buy and the lookbook (a grid of photographs). Every photograph can be changed in the admin. The rows of pieces and the quiet sections take turns, so
  * the page is never one grid after another. Each section after the hero can be switched off in
  * Admin → Settings → Home page (the video wall under Video wall), and each stays out of the page
@@ -85,17 +84,11 @@ export default async function HomePage() {
     // Over a campaign photograph the panels are only links, so they need no photograph of their own.
     .filter((p) => p.image || home.heroImage)
 
-  // Open departments with no pieces at all are said once, in "Coming soon", with their hero photograph.
-  const soon: SoonDepartment[] = on('comingSoon')
-    ? open
-        .filter((d) => forDept(d).length === 0)
-        .map((d) => ({ title: DEPARTMENT_TITLES[d], image: adminPanels.find((p) => department(p.href) === d)?.image ?? '' }))
-    : []
-
-  // Shop by category: the open departments in menu order (Men, Women, Kids), each with its hero panel
+  // Shop by category: the open departments that have pieces, in menu order (Men, Women, Kids; Kids comes
+  // back by itself with its first piece), each with its hero panel
   // photograph from the admin (the default department photograph while it has none), then Home & Living.
   const categoryCards: CategoryCard[] = [
-    ...open.map((d) => ({
+    ...open.filter((d) => forDept(d).length > 0).map((d) => ({
       title: DEPARTMENT_TITLES[d],
       href: `/shop/${d}`,
       image: adminPanels.find((p) => department(p.href) === d)?.image || DEPARTMENT_IMAGES[d],
@@ -152,7 +145,6 @@ export default async function HomePage() {
           <ShowcaseReviews />
         )
       ) : null}
-      <ComingSoon departments={soon} />
       {on('help') ? <HelpStrip /> : null}
       {on('gallery') ? <PhotoGallery photos={[images.gallery1, images.gallery2, images.gallery3, images.gallery4, images.gallery5]} /> : null}
     </>

@@ -10,13 +10,16 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { ProductPrice } from '@/components/kit/Price'
 import { Stars } from '@/components/kit/Stars'
 import { HeartIcon, PlusIcon, XIcon } from '@/components/kit/icons'
+import { DeliveryCardButton } from '@/components/product/DeliveryCheck'
+import { SaleCountdownBadge } from '@/components/product/SaleCountdown'
 import { cn, discountPercent } from '@/lib/format'
 import type { Product } from '@/types/commerce'
 
 export type CardProduct = Pick<
   Product,
   'id' | 'handle' | 'title' | 'price' | 'compareAtPrice' | 'prices' | 'images' | 'colors' | 'variants' | 'isNew' | 'bestseller' | 'rating' | 'reviewCount' | 'productType'
->
+> &
+  Partial<Pick<Product, 'details'>>
 
 export function WishlistButton({ handle, title, className, tone = 'light' }: { handle: string; title: string; className?: string; tone?: 'light' | 'dark' }) {
   const hydrated = useHydrated()
@@ -45,7 +48,7 @@ export function WishlistButton({ handle, title, className, tone = 'light' }: { h
 /**
  * A product in a grid: the photograph (the second one fades in on hover), a small badge, the
  * wishlist heart, and sizes to add straight to the bag (on hover with a mouse; behind "+" on touch).
- * Under it the name, the price and the colours. Nothing slides or rises in.
+ * Under it the name, the price, the sale countdown while one runs, the delivery date and the colours. Nothing slides or rises in.
  */
 export default function ProductCard({
   product,
@@ -162,6 +165,12 @@ export default function ProductCard({
           {product.title}
         </Link>
         <ProductPrice product={product} className="mt-1 block text-[0.86rem] font-medium" />
+        {soldOut ? null : (
+          <>
+            <SaleCountdownBadge timer={product.details?.saleTimer} />
+            <DeliveryCardButton title={product.title} />
+          </>
+        )}
         <div className="mt-1.5 flex items-center gap-3">
           {product.colors.length > 1 ? (
             <span className="flex items-center gap-1" aria-label={`Colours: ${product.colors.map((c) => c.name).join(', ')}`}>
