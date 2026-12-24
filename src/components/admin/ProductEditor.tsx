@@ -8,6 +8,7 @@ import { useCurrency, useMoney, useSettings } from '@/components/providers/Setti
 import { currencySymbol } from '@/lib/currency'
 import { Badge, Btn, Card, Input, PageHeader, Select, STATUS_TONE, Textarea, Toggle, confirmAction, useMutate } from './ui'
 import { VideoField } from './VideoField'
+import SaleTimerCard from './SaleTimerCard'
 import ProductPhotos, { type DraftColor, type DraftImage } from './ProductPhotos'
 import { cn } from '@/lib/format'
 import { MAX_PRODUCT_VIDEOS, productVideos } from '@/lib/video'
@@ -36,6 +37,8 @@ interface Draft {
   /** HSN code for GST invoices; empty: the default in Settings → Invoices. */
   hsn: string
   sizeChart: string
+  /** The "Sale ends in" countdown. */
+  saleTimer: { on: boolean; endsAt: string }
   fabric: string
   fit: string
   care: string
@@ -88,6 +91,7 @@ function toDraft(p: Product | null): Draft {
     videos: p ? productVideos(p.details) : [],
     hsn: p?.details.hsn ?? '',
     sizeChart: p?.details.sizeChart ?? '',
+    saleTimer: p?.details.saleTimer ?? { on: false, endsAt: '' },
     fabric: p?.details.fabric ?? '',
     fit: p?.details.fit ?? '',
     care: p?.details.care ?? '',
@@ -163,6 +167,7 @@ export default function ProductEditor({ product, categories }: { product: Produc
         colorGroup: d.colorGroup.trim() || undefined,
         hsn: d.hsn.trim() || undefined,
         sizeChart: d.sizeChart || undefined,
+        saleTimer: d.saleTimer.on || d.saleTimer.endsAt ? d.saleTimer : undefined,
         videos: d.videos.map((v) => v.trim()).filter(Boolean),
         // Replaced by `videos`; cleared so the older single video does not come back.
         video: undefined,
@@ -393,6 +398,8 @@ export default function ProductEditor({ product, categories }: { product: Produc
               })}
             </div>
           </Card>
+
+          <SaleTimerCard value={d.saleTimer} onChange={(v) => set('saleTimer', v)} error={err('details.saleTimer.endsAt')} onSale={Number(d.compareAtPrice) > Number(d.price)} />
 
           <Card title="Same style in other colours (optional)">
             <Input

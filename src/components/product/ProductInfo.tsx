@@ -17,6 +17,8 @@ import { WishlistButton } from '@/components/store/ProductCard'
 import { QtyStepper } from '@/components/chrome/CartDrawer'
 import { PackageIcon, ReturnIcon, RulerIcon, ShieldIcon, TruckIcon } from '@/components/kit/icons'
 import SizeGuideTable from './SizeGuideTable'
+import DeliveryCheck from './DeliveryCheck'
+import SaleCountdown from './SaleCountdown'
 import { useProductColor } from './ProductColor'
 import { photosForColor } from '@/lib/product-photos'
 import { api, ApiError } from '@/lib/api'
@@ -137,6 +139,8 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
         </p>
       ) : null}
 
+      {allSoldOut ? null : <SaleCountdown timer={product.details.saleTimer} className="mt-5" />}
+
       <p className="mt-6 max-w-prose text-[0.95rem] leading-relaxed text-stone">{product.description.split('. ').slice(0, 2).join('. ')}.</p>
 
       {/* Colour: this piece's colours (one per variant colour, or its own colour), then the same style
@@ -239,6 +243,8 @@ export default function ProductInfo({ product, summary, siblings = [] }: { produ
           <WishlistButton handle={product.handle} title={product.title} className="h-[3.25rem] w-[3.25rem] shrink-0 border border-ink/15" />
         </div>
       )}
+
+      {allSoldOut ? null : <DeliveryCheck className="mt-6" />}
 
       {/* Promises */}
       <ul className="mt-8 grid gap-3 border-y border-ink/10 py-5 text-sm">

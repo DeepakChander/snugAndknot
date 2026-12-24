@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     moderation: 'manual',
   },
   homepage: {
-    sections: { workshop: true, shopCategories: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, comingSoon: true, help: true },
+    sections: { workshop: true, shopCategories: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, help: true },
     heroImage: '/images/site/hero-rail.jpg',
     heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
@@ -65,6 +65,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       { label: 'Kids', href: '/shop/kids', image: '/images/site/kids.jpg' },
     ],
     // The same words as HERO_COPY in lib/hero-copy.ts.
+    heroWordsEdited: false,
     heroEyebrow: 'Snug & Knot · The new edit',
     heroTitle: 'Soft by nature. *Sharp by design.*',
     heroSubtitle: 'Knitwear and everyday pieces for men, women and kids, cut clean and made to be worn on repeat.',
@@ -115,6 +116,26 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     declaration: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
   },
   // The size guide shown on product pages and /size-guide; edited in Settings → Size guide.
+  // Parcels go out from Delhi. The days keep to the "3–7 working days" the shop promises everywhere else.
+  delivery: {
+    enabled: true,
+    shipsFrom: 'Delhi',
+    cutoffHour: 14,
+    packingDays: 0,
+    workingDays: [1, 2, 3, 4, 5, 6],
+    holidays: [],
+    rules: [
+      // Gurugram, Faridabad, Noida and Ghaziabad by PIN code: they are in Haryana and Uttar Pradesh.
+      { name: 'Delhi NCR', states: ['DL'], pins: ['121', '122', '2010', '2013'], minDays: 3, maxDays: 4, deliver: true },
+      { name: 'North India', states: ['CH', 'HP', 'HR', 'PB', 'RJ', 'UK', 'UP'], pins: [], minDays: 3, maxDays: 5, deliver: true },
+      { name: 'West and Central India', states: ['DH', 'GA', 'GJ', 'MH', 'MP'], pins: [], minDays: 4, maxDays: 6, deliver: true },
+      { name: 'East India', states: ['BR', 'CG', 'JH', 'OD', 'WB'], pins: [], minDays: 4, maxDays: 6, deliver: true },
+      { name: 'South India', states: ['AP', 'KA', 'KL', 'PY', 'TN', 'TS'], pins: [], minDays: 5, maxDays: 7, deliver: true },
+      { name: 'North-East, Kashmir, Ladakh and islands', states: ['AN', 'AR', 'AS', 'JK', 'LA', 'LD', 'ML', 'MN', 'MZ', 'NL', 'SK', 'TR'], pins: [], minDays: 6, maxDays: 7, deliver: true },
+    ],
+    otherMinDays: 3,
+    otherMaxDays: 7,
+  },
   sizeGuide: {
     charts: [
       {

@@ -21,17 +21,18 @@ export interface HeroSlideView {
    * asks for reduced motion.
    */
   video?: { wide: string; tall: string }
-  /** How long this banner stays, when it is not the usual six seconds (a film stays for its length). */
+  /** How long this banner stays, when it is not the usual time (a film stays for its length). */
   holdMs?: number
 }
 
-/** How long each banner stays, and the fade between two. */
-const HOLD_MS = 6000
-const FADE_MS = 900
+/** How long each banner stays (under two seconds, the fade included), and the fade between two. */
+const HOLD_MS = 1800
+const FADE_MS = 500
 
 /**
  * The hero's photographs, with their copy over the lower left. One banner sits still. Two or more
- * fade from one to the next every six seconds; the change pauses while the pointer or keyboard
+ * fade from one to the next just under every two seconds, each waiting for the next photograph to
+ * arrive so a slow connection never shows an empty banner; the change pauses while the pointer or keyboard
  * focus is on the hero, while the tab is hidden, and for people who ask for reduced motion (they
  * move on with the arrows). A pause button stops it for good, and a phone can swipe.
  */
@@ -45,6 +46,9 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
   // The other banners' photographs load once the page has hydrated, so they never slow the first one down.
   const mounted = useHydrated()
   const touchX = useRef<number | null>(null)
+  // Banners whose photograph has arrived (or failed, so a broken one never stops the rest). The first is there from the start.
+  const arrived = useRef<Set<number>>(new Set([0]))
+  const arrive = (i: number) => void arrived.current.add(i)
 
   useEffect(() => {
     const onVisibility = () => setHidden(document.visibilityState === 'hidden')
@@ -58,9 +62,15 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
   const hold = slides[index]?.holdMs ?? HOLD_MS
   useEffect(() => {
     if (!running) return
-    const t = window.setTimeout(() => go(index + 1), hold)
+    const next = (index + 1) % n
+    // Its time is up: move on, or look again shortly while the next photograph is still on its way.
+    const move = () => {
+      if (arrived.current.has(next)) go(next)
+      else t = window.setTimeout(move, 100)
+    }
+    let t = window.setTimeout(move, hold)
     return () => window.clearTimeout(t)
-  }, [running, index, go, hold])
+  }, [running, index, n, go, hold])
 
   if (!n) return null
   const many = n > 1
@@ -109,12 +119,14 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
                     alt=""
                     fill
                     priority={i === 0}
+                    onLoad={() => arrive(i)}
+                    onError={() => arrive(i)}
                     sizes="100vw"
                     className={cn('object-cover', s.position, s.mobileImage && 'hidden md:block')}
                     unoptimized={s.image.startsWith('/api/media/')}
                   />
                   {s.mobileImage ? (
-                    <Image src={s.mobileImage} alt="" fill priority={i === 0} sizes="100vw" className="object-cover md:hidden" unoptimized={s.mobileImage.startsWith('/api/media/')} />
+                    <Image src={s.mobileImage} alt="" fill priority={i === 0} onLoad={() => arrive(i)} onError={() => arrive(i)} sizes="100vw" className="object-cover md:hidden" unoptimized={s.mobileImage.startsWith('/api/media/')} />
                   ) : null}
                   {s.video && !reduced ? <SlideFilm video={s.video} playing={active && !paused && !hidden} /> : null}
                 </>
@@ -123,7 +135,7 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent md:bg-gradient-to-tr md:from-black/60 md:via-black/15 md:to-transparent" />
               {/* The words leave quickly and arrive after the photograph has mostly faded in, so two titles never overlap. */}
               {s.copy ? (
-                <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-500 duration-500' : 'opacity-0 duration-200')}>
+                <div className={cn('container-wide absolute inset-x-0 bottom-0 pb-20 transition-opacity md:pb-14', active ? 'opacity-100 delay-200 duration-300' : 'opacity-0 duration-200')}>
                   {s.copy}
                 </div>
               ) : null}
@@ -137,7 +149,7 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
         <div
           aria-hidden={ownCopy || undefined}
           inert={ownCopy}
-          className={cn('container-wide absolute inset-x-0 bottom-0 z-[2] pb-20 transition-opacity md:pb-14', ownCopy ? 'opacity-0 duration-200' : 'opacity-100 delay-500 duration-500')}
+          className={cn('container-wide absolute inset-x-0 bottom-0 z-[2] pb-20 transition-opacity md:pb-14', ownCopy ? 'opacity-0 duration-200' : 'opacity-100 delay-200 duration-300')}
         >
           {sharedCopy}
         </div>
@@ -160,7 +172,7 @@ export default function HeroCarousel({ slides, label, sharedCopy }: { slides: He
                 >
                   <span className="relative block h-[2px] w-7 overflow-hidden bg-white/35 md:w-10">
                     {i === index ? (
-                      // While it runs the line fills over the six seconds; stopped, the current one is simply full.
+                      // While it runs the line fills over the banner's time; stopped, the current one is simply full.
                       <span
                         key={`${index}-${running}`}
                         className={cn('absolute inset-y-0 left-0 bg-white', running ? 'sk-hero-progress' : 'w-full')}

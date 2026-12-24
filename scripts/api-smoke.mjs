@@ -640,7 +640,10 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   const panel = (href, label) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*>${label}</span>(?:(?!</a>)[\\s\\S])*Shop (?:<!-- -->)?${label.toLowerCase()}`).test(homeHtml)
   check('home hero opens on the campaign photograph (the girl and boy) by default', homeHtml.includes('%2Fimages%2Fhero%2Fhero-girl-boy.jpg'), null)
   // Shop by category took the place of the department tiles under the hero.
-  check('…with Shop by category under it: Men, Women, Kids and Home & Living cards', homeHtml.includes('id="categories-title"') && [['/shop/men', 'Explore Men'], ['/shop/women', 'Explore Women'], ['/shop/kids', 'Explore Kids'], ['/home-living', 'Explore Home']].every(([href, cta]) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*${cta}`).test(homeHtml)) && !['Women', 'Men', 'Kids'].some((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
+  // A department has a card only while it has pieces (Kids has none until its first piece is added).
+  const stocked = await Promise.all(['men', 'women', 'kids'].map(async (d) => ((await anon.get(`/api/products?gender=${d}`)).data.products ?? []).length > 0))
+  const cards = [['/shop/men', 'Explore Men'], ['/shop/women', 'Explore Women'], ['/shop/kids', 'Explore Kids'], ['/home-living', 'Explore Home']]
+  check('…with Shop by category under it: a card for each department with pieces, and Home & Living', homeHtml.includes('id="categories-title"') && cards.every(([href, cta], i) => new RegExp(`href="${href}"[^>]*>(?:(?!</a>)[\\s\\S])*${cta}`).test(homeHtml) === (stocked[i] ?? true)) && !['Women', 'Men', 'Kids'].some((l) => panel(`/shop/${l.toLowerCase()}`, l)), null)
   const heroH1 = homeHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/g) ?? []
   check('home hero says Designed for the Way You Live, once, with its line', heroH1.length === 1 && heroH1[0].includes('Designed for the') && heroH1[0].includes('Way You Live.') && homeHtml.includes('Discover thoughtfully crafted fashion and lifestyle essentials for every generation.'), heroH1)
   check('…and the Explore collection and Our story buttons', /href="\/collections"[^>]*>(?:(?!<\/a>)[\s\S])*Explore collection/.test(homeHtml) && /href="\/about"[^>]*>(?:(?!<\/a>)[\s\S])*Our story/.test(homeHtml), null)
@@ -655,6 +658,14 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   const homeLiving = await anon.get('/home-living')
   const homeLivingHtml = new TextDecoder().decode(homeLiving.data)
   check('Home & Living page opens (coming soon, kept out of search)', homeLiving.status === 200 && homeLivingHtml.includes('id="home-living-title"') && /<meta name="robots" content="noindex/.test(homeLivingHtml), homeLiving.status)
+  const delhi = await anon.post('/api/delivery', { pin: '110 001' })
+  check('delivery dates: a real PIN code → its place and dates in order', delhi.status === 200 && delhi.data.estimate?.place === 'New Delhi, Delhi' && delhi.data.estimate.from <= delhi.data.estimate.to, delhi.data)
+  const noPin = await anon.post('/api/delivery', { pin: '110999' })
+  const badPin = await anon.post('/api/delivery', { pin: '12345' })
+  check('…an unknown PIN code → 404, a malformed one → 422', noPin.status === 404 && badPin.status === 422, [noPin.status, badPin.status])
+  const backwards = await admin.put('/api/admin/settings', { section: 'delivery', value: { ...settings.delivery, otherMinDays: 9, otherMaxDays: 2 } })
+  check('…delivery days that end before they start refused → 422', backwards.status === 422, backwards.data)
+  check('home page has no Coming soon section', !homeHtml.includes('id="coming-soon"'), null)
   check('home page shows New in by default', homeHtml.includes('id="new-in-title"'), null)
   check('home hero carries the woman and man photographs by default', homeHtml.includes('hero-cream-collar.jpg') && homeHtml.includes('hero-fence.jpg') && !homeHtml.includes('hero-hangers.jpg'), null)
   check('…and the photo grid in place of the journal', homeHtml.includes('id="gallery-title"') && !homeHtml.includes('id="journal-title"'), null)
@@ -680,6 +691,12 @@ async function securityChecks({ placed, guest, cardigan, settings }) {
   const putOwn = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, ...oldWords, heroTitle: 'Knits for *every day*' } })
   const ownH1 = await waitH1((h) => h.includes('Knits for'))
   check('…and a title the admin wrote stays as written', putOwn.status === 200 && ownH1.includes('Knits for'), ownH1)
+  // Saved from the admin's first-banner editor: exactly as written, an emptied caption and words like an old default included.
+  const putEdited = await admin.put('/api/admin/settings', { section: 'homepage', value: { ...settings.homepage, ...oldWords, heroEyebrow: '', heroTitle: 'Winter *is here*', heroSubtitle: '', heroWordsEdited: true } })
+  const editedH1 = await waitH1((h) => h.includes('Winter'))
+  const editedHtml = new TextDecoder().decode((await anon.get('/')).data)
+  check('first banner words from the editor show exactly as saved', putEdited.status === 200 && putEdited.data.value?.heroWordsEdited === true && editedH1.includes('Winter <em>is here</em>') && /href="\/shop"[^>]*>(?:(?!<\/a>)[\s\S])*Shop now/.test(editedHtml), editedH1)
+  check('…and an emptied caption and text stay empty', !editedHtml.includes('The new edit') && !editedHtml.includes('cut clean and made to be worn on repeat'), null)
   const putBack = await admin.put('/api/admin/settings', { section: 'homepage', value: settings.homepage })
   check('…hero words put back → 200', putBack.status === 200, putBack.status)
   const aboutHtml = new TextDecoder().decode((await anon.get('/about')).data)

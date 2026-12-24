@@ -12,6 +12,7 @@ import SearchOverlay from './SearchOverlay'
 import AuthModal from './AuthModal'
 import WelcomeOffer from './WelcomeOffer'
 import HelpWidget from './HelpWidget'
+import { DeliveryDialog } from '@/components/product/DeliveryCheck'
 import AuthRefresher from '@/components/providers/AuthRefresher'
 
 /*
@@ -41,6 +42,7 @@ export default function StoreShell({ settings, nav, children }: { settings: Publ
         <CartDrawer />
         <SearchOverlay />
         <AuthModal />
+        <DeliveryDialog />
         <WelcomeOffer />
         <HelpWidget />
       </CurrencyProvider>

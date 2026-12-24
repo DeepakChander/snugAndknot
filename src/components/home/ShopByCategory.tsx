@@ -12,9 +12,9 @@ export interface CategoryCard {
 }
 
 /**
- * Shop by category, right after the hero: four large photograph cards (Men, Women, Kids, Home &
- * Living), each with its name and an Explore button under the photograph. Four across on a computer,
- * two by two on a phone.
+ * Shop by category, right after the hero: large photograph cards (Men, Women, Kids while it has
+ * pieces, Home & Living), each with its name and an Explore button under the photograph. All in one
+ * row on a computer, two by two on a phone; with three, the last one is a wide card across the phone.
  */
 export default function ShopByCategory({ cards }: { cards: CategoryCard[] }) {
   if (!cards.length) return null
@@ -29,15 +29,15 @@ export default function ShopByCategory({ cards }: { cards: CategoryCard[] }) {
         </Reveal>
         <ul className={`mt-10 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-14 md:gap-x-4 ${cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'md:grid-cols-3' : ''}`}>
           {cards.map((c, i) => (
-            <li key={c.href}>
+            <li key={c.href} className={cards.length === 3 && i === 2 ? 'max-md:col-span-2' : undefined}>
               <Reveal delay={i * 0.06}>
                 <Link href={c.href} tabIndex={-1} aria-hidden className="group block">
-                  <span className="relative block aspect-[3/4] overflow-hidden bg-parchment">
+                  <span className={`relative block aspect-[3/4] overflow-hidden bg-parchment ${cards.length === 3 && i === 2 ? 'max-md:aspect-[4/3]' : ''}`}>
                     <Image
                       src={c.image}
                       alt=""
                       fill
-                      sizes="(min-width: 1024px) 25vw, 50vw"
+                      sizes={cards.length === 3 ? `(min-width: 768px) 33vw, ${i === 2 ? 100 : 50}vw` : '(min-width: 1024px) 25vw, 50vw'}
                       className="object-cover object-[50%_20%] transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
                       unoptimized={c.image.startsWith('/api/media/')}
                     />

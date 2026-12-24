@@ -88,6 +88,7 @@ export default function Overlay({
   side = 'right',
   className,
   backdropClassName,
+  wrapClassName,
   children,
 }: {
   open: boolean
@@ -96,6 +97,8 @@ export default function Overlay({
   side?: Side
   className?: string
   backdropClassName?: string
+  /** The box that holds the panel, e.g. a narrower width for a small dialog. */
+  wrapClassName?: string
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -116,7 +119,7 @@ export default function Overlay({
             aria-hidden
           />
           {/* `center` uses its own translate; wrap so motion's transform doesn't fight it */}
-          <div className={cn('absolute', panelPos[side], side === 'center' ? '' : '')}>
+          <div className={cn('absolute', panelPos[side], wrapClassName)}>
             <motion.div
               ref={ref}
               role="dialog"

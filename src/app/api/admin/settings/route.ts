@@ -14,7 +14,7 @@ export const GET = route(async () => {
 })
 
 const envelope = z.object({
-  section: z.enum(['store', 'commerce', 'announcement', 'reviews', 'homepage', 'seo', 'videos', 'showcase', 'images', 'reels', 'invoice', 'sizeGuide']),
+  section: z.enum(['store', 'commerce', 'announcement', 'reviews', 'homepage', 'seo', 'videos', 'showcase', 'images', 'reels', 'invoice', 'sizeGuide', 'delivery']),
   value: z.unknown(),
 })
 
