@@ -680,12 +680,11 @@ export const settingsSchemas = {
         journal: z.boolean(),
         promises: z.boolean(),
         // Added later: optional, so a save from an older admin page still passes (saveSettings fills in
-        // defaults). The old `categories`, `spotlight` (In focus) and `comingSoon` switches went with their sections;
+        // defaults). The old `categories`, `spotlight` (In focus), `comingSoon` and `story` switches went with their sections;
         // a save that still sends one passes, and the key is dropped.
         workshop: z.boolean().optional(),
         shopCategories: z.boolean().optional(),
         gallery: z.boolean().optional(),
-        story: z.boolean().optional(),
         help: z.boolean().optional(),
       })
       .optional(),

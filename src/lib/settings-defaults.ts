@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     moderation: 'manual',
   },
   homepage: {
-    sections: { workshop: true, shopCategories: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, story: true, help: true },
+    sections: { workshop: true, shopCategories: true, gallery: true, newIn: true, collections: true, reviews: true, journal: true, promises: true, help: true },
     heroImage: '/images/site/hero-rail.jpg',
     heroSlides: [],
     feature: { enabled: true, collectionHandle: 'coastal-escape', image: '', ctaLabel: 'Shop the edit' },
